@@ -16,9 +16,11 @@ on:
 permissions:
   contents: read
 
+# Keep one branch's verification runs queued instead of cancelling the active
+# run whenever several related commits are pushed close together.
 concurrency:
-  group: flutter-independent-ci
-  cancel-in-progress: true
+  group: flutter-independent-ci-\${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   verify-android:

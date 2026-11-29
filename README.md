@@ -14,6 +14,7 @@
 - 资源目录 V1：从当前默认配置的离线 JSON 缓存读取站点和直播分组；支持按站点名称/标识、直播分组/频道名称本地搜索；远程 API 和播放列表地址仅作为数据保存，不执行远程脚本或自动请求。
 - 媒体数据解析 V1：新增通用影视条目、分页、详情、播放源和集数数据模型；解析常见 TVBox/MacCMS JSON 的 list、data、data.list 结构及 vod_* 字段；播放地址只拆分为惰性字符串，不发起请求、不交给播放器。
 - 站点 API 网络层 V1：新增显式调用的 HTTPS GET 客户端，保留原有查询参数并支持附加分页/搜索参数；手动处理最多 3 次 HTTPS 重定向并拒绝降级；统一总超时、HTTP 200 状态校验、响应大小限制和严格 UTF-8；最后交由影视列表/详情解析器验证 JSON 结构。此服务当前尚未接入资源目录 UI。
+- M3U 解析 V1：支持 #EXTM3U、#EXTINF、tvg-id、tvg-name、tvg-logo、group-title 和 #EXTGRP；限制 2 MiB、最多 5000 个频道；拒绝空列表、相对路径、危险协议及带账号密码的 URL。仅解析本地文本为惰性数据，不读取远程播放列表、不发送 EXTHTTP/EXTVLCOPT 请求头，也不自动播放；M3U 文件选择器、SQLite 持久化和播放界面尚未接入。
 - 收藏/观看历史 Repository V1：收藏增删查、播放进度 upsert、历史读取/清理；按 siteKey:itemId 命名空间保存，不依赖接口配置 ID。
 - 收藏与历史界面 V1：独立导航入口、空状态、收藏取消、单条历史删除、清空历史、播放进度和最近更新时间展示；数据来自 SQLite。
 - 安全边界：导入内容只作为 JSON 数据保存，不执行 spider、脚本、JAR 或未知二进制插件。
@@ -27,7 +28,7 @@
 
 ## 当前尚未完成
 
-分类/影视列表和详情页面仍未接入真实站点 API；播放器、真实播放进度自动写入及继续观看仍待开发。Android TV 遥控器焦点/文件选择及 Android TV 实机测试尚未完成。Windows/macOS/iOS/iPadOS 平台构建与设备测试仍待执行。会员服务端、哈希兑换码、原子核销、管理员后台和三设备校验尚未实现。
+分类/影视列表和详情页面仍未接入真实站点 API；播放器、真实播放进度自动写入及继续观看仍待开发。M3U 目前只有安全文本解析器，尚未接入文件导入、持久化和直播 UI。Android TV 遥控器焦点/文件选择及 Android TV 实机测试尚未完成。Windows/macOS/iOS/iPadOS 平台构建与设备测试仍待执行。会员服务端、哈希兑换码、原子核销、管理员后台和三设备校验尚未实现。
 
 ## 会员规则（已确认，尚未实现）
 
@@ -42,4 +43,4 @@
 
 ## 本分支验证
 
-推送 flutter-independent 分支会运行 .github/workflows/flutter-independent-ci.yml。CI 成功后上传 14 天有效的 Android Debug APK 构建产物。Debug APK 不能当作正式签名发布包。
+推送 flutter-independent 分支会运行 .github/workflows/flutter-independent-ci.yml。CI 成功后上传 14 天有效的 Android Debug APK 构建产物。Debug APK 不能当作正式签名发布包。工作流对同一分支的验证会排队执行，不因后续提交自动取消正在运行的检查。
