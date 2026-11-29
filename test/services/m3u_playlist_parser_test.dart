@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:youhuyan_media/models/m3u_playlist.dart';
 import 'package:youhuyan_media/services/m3u_playlist_parser.dart';
 
 void main() {
