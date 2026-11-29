@@ -19,7 +19,7 @@ permissions:
 # Keep one branch's verification runs queued instead of cancelling the active
 # run whenever several related commits are pushed close together.
 concurrency:
-  group: flutter-independent-ci-\${{ github.ref }}
+  group: flutter-independent-ci-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
