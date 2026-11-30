@@ -31,6 +31,11 @@ class _MemoryMediaLibraryStore implements MediaLibraryStore {
   }
 
   @override
+  Future<void> removeWatchHistory(String mediaKey) async {
+    _history.removeWhere((entry) => entry.mediaKey == mediaKey);
+  }
+
+  @override
   Future<void> clearWatchHistory() async {
     _history.clear();
   }
