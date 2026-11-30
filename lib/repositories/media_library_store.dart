@@ -2,7 +2,7 @@ import '../models/media_library_entry.dart';
 
 /// Small data boundary used by the favorites and watch-history UI.
 ///
-/// Production screens use [TvBoxConfigRepository], while widget tests can
+/// Production screens use the SQLite configuration repository, while widget tests can
 /// inject a deterministic in-memory store without opening SQLite/FFI inside
 /// Flutter's fake-async widget-test zone.
 abstract interface class MediaLibraryStore {

@@ -9,8 +9,8 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../models/media_library_entry.dart';
 import '../models/tvbox_config_entry.dart';
-import 'media_library_store.dart';
 import '../services/tvbox_config_validator.dart';
+import 'media_library_store.dart';
 
 class DuplicateConfigUrlException implements Exception {
   const DuplicateConfigUrlException();

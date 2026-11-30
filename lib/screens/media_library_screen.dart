@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/media_library_entry.dart';
-import '../repositories/tvbox_config_repository.dart';
 import '../repositories/media_library_store.dart';
+import '../repositories/tvbox_config_repository.dart';
 
 enum MediaLibraryMode { favorites, history }
 
