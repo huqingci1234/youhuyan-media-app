@@ -9,6 +9,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../models/media_library_entry.dart';
 import '../models/tvbox_config_entry.dart';
+import 'media_library_store.dart';
 import '../services/tvbox_config_validator.dart';
 
 class DuplicateConfigUrlException implements Exception {
@@ -26,7 +27,7 @@ class DuplicateConfigUrlException implements Exception {
 ///
 /// Favorites and watch history are separate tables with no foreign key to
 /// config_sources, so switching or deleting a config cannot clear them.
-class TvBoxConfigRepository {
+class TvBoxConfigRepository implements MediaLibraryStore {
   factory TvBoxConfigRepository({
     required DatabaseFactory databaseFactory,
     required String databasePath,
@@ -509,6 +510,7 @@ class TvBoxConfigRepository {
   Future<bool> isFavorite(String mediaKey) async =>
       (await getFavorite(mediaKey)) != null;
 
+  @override
   Future<List<FavoriteEntry>> listFavorites() async {
     final database = await _database;
     final rows = await database.query(
@@ -520,6 +522,7 @@ class TvBoxConfigRepository {
         .toList(growable: false);
   }
 
+  @override
   Future<void> removeFavorite(String mediaKey) async {
     final key = _validateMediaKey(mediaKey);
     final database = await _database;
@@ -606,6 +609,7 @@ class TvBoxConfigRepository {
         : WatchHistoryEntry.fromDatabaseRow(rows.single);
   }
 
+  @override
   Future<List<WatchHistoryEntry>> listWatchHistory({int limit = 100}) async {
     if (limit < 1 || limit > 1000) {
       throw ArgumentError.value(limit, 'limit', '历史记录条数必须在 1 到 1000 之间');
@@ -631,6 +635,7 @@ class TvBoxConfigRepository {
     );
   }
 
+  @override
   Future<void> clearWatchHistory() async {
     final database = await _database;
     await database.delete('watch_history');

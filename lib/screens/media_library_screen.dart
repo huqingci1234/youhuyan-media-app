@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/media_library_entry.dart';
 import '../repositories/tvbox_config_repository.dart';
+import '../repositories/media_library_store.dart';
 
 enum MediaLibraryMode { favorites, history }
 
@@ -15,18 +16,18 @@ class MediaLibraryScreen extends StatefulWidget {
   });
 
   final MediaLibraryMode mode;
-  final Future<TvBoxConfigRepository> Function()? repositoryLoader;
+  final Future<MediaLibraryStore> Function()? repositoryLoader;
 
   @override
   State<MediaLibraryScreen> createState() => _MediaLibraryScreenState();
 }
 
 class _MediaLibraryScreenState extends State<MediaLibraryScreen> {
-  TvBoxConfigRepository? _repository;
+  MediaLibraryStore? _repository;
+  TvBoxConfigRepository? _ownedRepository;
   List<FavoriteEntry> _favorites = const [];
   List<WatchHistoryEntry> _history = const [];
   bool _loading = true;
-  bool _ownsRepository = false;
   String? _error;
 
   bool get _showFavorites => widget.mode == MediaLibraryMode.favorites;
@@ -39,8 +40,8 @@ class _MediaLibraryScreenState extends State<MediaLibraryScreen> {
 
   @override
   void dispose() {
-    final repository = _repository;
-    if (_ownsRepository && repository != null) {
+    final repository = _ownedRepository;
+    if (repository != null) {
       unawaited(repository.close());
     }
     super.dispose();
@@ -59,8 +60,10 @@ class _MediaLibraryScreenState extends State<MediaLibraryScreen> {
       if (repository == null) {
         final injectedLoader = widget.repositoryLoader;
         if (injectedLoader == null) {
-          repository = await TvBoxConfigRepository.openForCurrentPlatform();
-          _ownsRepository = true;
+          final openedRepository =
+              await TvBoxConfigRepository.openForCurrentPlatform();
+          repository = openedRepository;
+          _ownedRepository = openedRepository;
         } else {
           repository = await injectedLoader();
         }

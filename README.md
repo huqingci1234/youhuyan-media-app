@@ -16,7 +16,8 @@
 - 站点 API 网络层 V1：新增显式调用的 HTTPS GET 客户端，保留原有查询参数并支持附加分页/搜索参数；手动处理最多 3 次 HTTPS 重定向并拒绝降级；统一总超时、HTTP 200 状态校验、响应大小限制和严格 UTF-8；最后交由影视列表/详情解析器验证 JSON 结构。此服务当前尚未接入资源目录 UI。
 - M3U 解析 V1：支持 #EXTM3U、#EXTINF、tvg-id、tvg-name、tvg-logo、group-title 和 #EXTGRP；限制 2 MiB、最多 5000 个频道；拒绝空列表、相对路径、危险协议及带账号密码的 URL。仅解析本地文本为惰性数据，不读取远程播放列表、不发送 EXTHTTP/EXTVLCOPT 请求头，也不自动播放；M3U 文件选择器、SQLite 持久化和播放界面尚未接入。
 - 收藏/观看历史 Repository V1：收藏增删查、播放进度 upsert、历史读取/清理；按 siteKey:itemId 命名空间保存，不依赖接口配置 ID。
-- 收藏与历史界面 V1：独立导航入口、空状态、收藏取消、单条历史删除、清空历史、播放进度和最近更新时间展示；数据来自 SQLite。
+- 收藏与历史界面 V1：独立导航入口、空状态、收藏取消、单条历史删除、清空历史、播放进度和最近更新时间展示；生产数据来自 SQLite。
+- UI 数据边界：收藏/历史页面通过 `MediaLibraryStore` 接口读取数据；生产环境由 SQLite Repository 实现，widget 测试使用内存替身，避免在 Flutter fake-async 区域启动 FFI 数据库任务；SQLite 行为仍由 Repository 测试单独验证。
 - 安全边界：导入内容只作为 JSON 数据保存，不执行 spider、脚本、JAR 或未知二进制插件。
 
 ## SQLite 与文件选择器平台策略
