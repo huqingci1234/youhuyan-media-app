@@ -625,6 +625,7 @@ class TvBoxConfigRepository implements MediaLibraryStore {
         .toList(growable: false);
   }
 
+  @override
   Future<void> removeWatchHistory(String mediaKey) async {
     final key = _validateMediaKey(mediaKey);
     final database = await _database;

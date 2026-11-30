@@ -12,5 +12,7 @@ abstract interface class MediaLibraryStore {
 
   Future<List<WatchHistoryEntry>> listWatchHistory({int limit = 100});
 
+  Future<void> removeWatchHistory(String mediaKey);
+
   Future<void> clearWatchHistory();
 }
