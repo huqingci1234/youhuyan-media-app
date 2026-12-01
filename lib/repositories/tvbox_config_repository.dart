@@ -495,7 +495,7 @@ class TvBoxConfigRepository implements MediaLibraryStore {
     }
 
     final safeFileName = path
-        .basename(sourceFileName.replaceAll('\\\\', '/'))
+        .basename(sourceFileName.replaceAll('\\', '/'))
         .trim();
     if (safeFileName.isEmpty || safeFileName.length > 255) {
       throw ArgumentError.value(sourceFileName, 'sourceFileName', 'M3U 文件名无效');
