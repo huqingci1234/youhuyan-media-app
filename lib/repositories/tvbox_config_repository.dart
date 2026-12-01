@@ -8,6 +8,8 @@ import 'package:sqflite/sqflite.dart' as sqflite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import '../models/media_library_entry.dart';
+import '../models/m3u_playlist.dart';
+import '../models/m3u_playlist_entry.dart';
 import '../models/tvbox_config_entry.dart';
 import '../services/tvbox_config_validator.dart';
 import 'media_library_store.dart';
@@ -86,15 +88,44 @@ class TvBoxConfigRepository implements MediaLibraryStore {
     return _databaseFuture ??= _databaseFactory.openDatabase(
       _databasePath,
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
         onCreate: (database, version) async {
           for (final statement in _schema) {
             await database.execute(statement);
           }
         },
+        onUpgrade: (database, oldVersion, newVersion) async {
+          if (oldVersion < 2) {
+            for (final statement in _m3uSchema) {
+              await database.execute(statement);
+            }
+          }
+        },
       ),
     );
   }
+
+  static const List<String> _m3uSchema = [
+    '''
+    CREATE TABLE m3u_playlists (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      display_name TEXT NOT NULL,
+      source_file_name TEXT NOT NULL,
+      playlist_title TEXT NOT NULL,
+      channels_json TEXT NOT NULL,
+      channel_count INTEGER NOT NULL CHECK (channel_count > 0),
+      group_count INTEGER NOT NULL CHECK (group_count >= 0),
+      is_default INTEGER NOT NULL DEFAULT 0 CHECK (is_default IN (0, 1)),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )
+    ''',
+    '''
+    CREATE UNIQUE INDEX idx_m3u_playlists_single_default
+    ON m3u_playlists(is_default)
+    WHERE is_default = 1
+    ''',
+  ];
 
   static const List<String> _schema = [
     '''
@@ -147,6 +178,7 @@ class TvBoxConfigRepository implements MediaLibraryStore {
       updated_at TEXT NOT NULL
     )
     ''',
+    ..._m3uSchema,
   ];
 
   Future<List<TvBoxConfigEntry>> listConfigs() async {
@@ -448,6 +480,181 @@ class TvBoxConfigRepository implements MediaLibraryStore {
     });
   }
 
+
+  /// Persists an already parsed local M3U playlist as inert metadata.
+  /// The channel list is fully validated before a single SQLite transaction
+  /// inserts it, so an invalid or empty list cannot replace existing data.
+  Future<M3uPlaylistEntry> addM3uPlaylist({
+    required M3uPlaylist playlist,
+    required String sourceFileName,
+    String? name,
+    bool makeDefault = false,
+  }) async {
+    if (playlist.channels.isEmpty || playlist.channels.length > 5000) {
+      throw const FormatException('M3U 频道数量必须在 1 到 5000 之间');
+    }
+
+    final safeFileName = path
+        .basename(sourceFileName.replaceAll('\\\\', '/'))
+        .trim();
+    if (safeFileName.isEmpty || safeFileName.length > 255) {
+      throw ArgumentError.value(sourceFileName, 'sourceFileName', 'M3U 文件名无效');
+    }
+    final displayName = name?.trim().isNotEmpty == true
+        ? name!.trim()
+        : playlist.title.trim();
+    final playlistTitle = playlist.title.trim();
+    if (displayName.isEmpty || displayName.length > 128 ||
+        playlistTitle.isEmpty || playlistTitle.length > 256) {
+      throw ArgumentError('M3U 播放列表名称无效');
+    }
+
+    final channelRows = <Map<String, Object?>>[];
+    for (final channel in playlist.channels) {
+      final channelName = channel.name.trim();
+      final channelUrl = channel.url.trim();
+      final uri = Uri.tryParse(channelUrl);
+      const allowedSchemes = {'https', 'http', 'rtsp', 'rtmp', 'udp', 'rtp'};
+      if (channelName.isEmpty || channelName.length > 512 ||
+          uri == null || !uri.hasScheme || !uri.hasAuthority ||
+          uri.host.isEmpty || uri.userInfo.isNotEmpty ||
+          !allowedSchemes.contains(uri.scheme.toLowerCase()) ||
+          channelUrl.length > 2048) {
+        throw const FormatException('M3U 包含无效的频道名称或媒体地址');
+      }
+      for (final metadata in [
+        channel.tvgId,
+        channel.tvgName,
+        channel.logoUrl,
+        channel.groupTitle,
+      ]) {
+        if (metadata != null && metadata.length > 2048) {
+          throw const FormatException('M3U 频道元数据超过长度限制');
+        }
+      }
+      channelRows.add({
+        'name': channelName,
+        'url': channelUrl,
+        'durationSeconds': channel.durationSeconds,
+        'tvgId': channel.tvgId,
+        'tvgName': channel.tvgName,
+        'logoUrl': channel.logoUrl,
+        'groupTitle': channel.groupTitle,
+      });
+    }
+
+    final channelsJson = jsonEncode(channelRows);
+    if (utf8.encode(channelsJson).length > 8 * 1024 * 1024) {
+      throw const FormatException('M3U 结构化频道缓存超过 8 MiB 限制');
+    }
+
+    final groupCount = playlist.groupedChannels.length;
+    final database = await _database;
+    final now = _nowIso();
+    final id = await database.transaction<int>((transaction) async {
+      final countRows = await transaction.rawQuery(
+        'SELECT COUNT(*) AS playlist_count FROM m3u_playlists',
+      );
+      final count = countRows.single['playlist_count'] as int;
+      final shouldBeDefault = makeDefault || count == 0;
+      if (shouldBeDefault) {
+        await transaction.update('m3u_playlists', {'is_default': 0});
+      }
+      return transaction.insert('m3u_playlists', {
+        'display_name': displayName,
+        'source_file_name': safeFileName,
+        'playlist_title': playlistTitle,
+        'channels_json': channelsJson,
+        'channel_count': channelRows.length,
+        'group_count': groupCount,
+        'is_default': shouldBeDefault ? 1 : 0,
+        'created_at': now,
+        'updated_at': now,
+      });
+    });
+    return getM3uPlaylist(id);
+  }
+
+  Future<List<M3uPlaylistEntry>> listM3uPlaylists() async {
+    final database = await _database;
+    final rows = await database.query(
+      'm3u_playlists',
+      orderBy: 'is_default DESC, updated_at DESC, id DESC',
+    );
+    return rows
+        .map(M3uPlaylistEntry.fromDatabaseRow)
+        .toList(growable: false);
+  }
+
+  Future<M3uPlaylistEntry> getM3uPlaylist(int id) async {
+    final database = await _database;
+    final rows = await database.query(
+      'm3u_playlists',
+      where: 'id = ?',
+      whereArgs: [id],
+      limit: 1,
+    );
+    if (rows.isEmpty) throw StateError('M3U 播放列表不存在');
+    return M3uPlaylistEntry.fromDatabaseRow(rows.single);
+  }
+
+  Future<M3uPlaylistEntry> setDefaultM3uPlaylist(int id) async {
+    final database = await _database;
+    await database.transaction((transaction) async {
+      final rows = await transaction.query(
+        'm3u_playlists',
+        columns: ['id'],
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      if (rows.isEmpty) throw StateError('M3U 播放列表不存在');
+      await transaction.update('m3u_playlists', {'is_default': 0});
+      await transaction.update(
+        'm3u_playlists',
+        {'is_default': 1, 'updated_at': _nowIso()},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    });
+    return getM3uPlaylist(id);
+  }
+
+  Future<void> deleteM3uPlaylist(int id) async {
+    final database = await _database;
+    await database.transaction((transaction) async {
+      final rows = await transaction.query(
+        'm3u_playlists',
+        columns: ['is_default'],
+        where: 'id = ?',
+        whereArgs: [id],
+        limit: 1,
+      );
+      if (rows.isEmpty) return;
+      final wasDefault = (rows.single['is_default'] as int) == 1;
+      await transaction.delete(
+        'm3u_playlists',
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      if (wasDefault) {
+        final candidates = await transaction.query(
+          'm3u_playlists',
+          columns: ['id'],
+          orderBy: 'created_at ASC, id ASC',
+          limit: 1,
+        );
+        if (candidates.isNotEmpty) {
+          await transaction.update(
+            'm3u_playlists',
+            {'is_default': 1},
+            where: 'id = ?',
+            whereArgs: [candidates.single['id']],
+          );
+        }
+      }
+    });
+  }
 
   /// Saves a favorite independently from all config sources.
   ///
