@@ -3,9 +3,11 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/tvbox_config_entry.dart';
+import '../models/m3u_playlist_entry.dart';
 import '../repositories/tvbox_config_repository.dart';
 import '../services/tvbox_config_import_service.dart';
 import '../services/tvbox_config_validator.dart';
+import '../services/m3u_playlist_import_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -18,7 +20,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _urlController = TextEditingController();
   TvBoxConfigRepository? _repository;
   TvBoxConfigImportService? _importService;
+  M3uPlaylistImportService? _m3uImportService;
   List<TvBoxConfigEntry> _configs = const [];
+  List<M3uPlaylistEntry> _m3uPlaylists = const [];
   bool _initializing = true;
   bool _busy = false;
   String? _error;
@@ -33,6 +37,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final repository = await TvBoxConfigRepository.openForCurrentPlatform();
       final configs = await repository.listConfigs();
+      final m3uPlaylists = await repository.listM3uPlaylists();
       if (!mounted) {
         await repository.close();
         return;
@@ -40,7 +45,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() {
         _repository = repository;
         _importService = TvBoxConfigImportService(repository: repository);
+        _m3uImportService = M3uPlaylistImportService(repository: repository);
         _configs = configs;
+        _m3uPlaylists = m3uPlaylists;
         _initializing = false;
       });
     } catch (error) {
@@ -57,7 +64,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final repository = _repository;
     if (repository == null) return;
     final configs = await repository.listConfigs();
-    if (mounted) setState(() => _configs = configs);
+    final m3uPlaylists = await repository.listM3uPlaylists();
+    if (mounted) {
+      setState(() {
+        _configs = configs;
+        _m3uPlaylists = m3uPlaylists;
+      });
+    }
   }
 
   Future<void> _perform(Future<void> Function() action) async {
@@ -115,6 +128,64 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (error) {
       if (mounted) setState(() => _error = _friendlyError(error));
     }
+  }
+
+  Future<void> _importM3uFile() async {
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['m3u', 'm3u8'],
+      );
+      if (file == null) return;
+
+      final length = file.lengthSync() ?? await file.length();
+      if (length != null && length > M3uPlaylistImportService.maxFileBytes) {
+        setState(() => _error = 'M3U 文件超过 2 MiB 限制');
+        return;
+      }
+
+      await _perform(() async {
+        final entry = await _m3uImportService!.importLocalStream(
+          fileName: file.name,
+          bytes: file.readAsByteStream(),
+        );
+        _showMessage('已导入直播列表：${entry.name}（${entry.channelCount} 个频道）');
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = _friendlyError(error));
+    }
+  }
+
+  Future<void> _setDefaultM3uPlaylist(M3uPlaylistEntry entry) async {
+    await _perform(() async {
+      await _repository!.setDefaultM3uPlaylist(entry.id);
+      _showMessage('当前 M3U 列表已切换为：${entry.name}');
+    });
+  }
+
+  Future<void> _deleteM3uPlaylist(M3uPlaylistEntry entry) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('删除 M3U 列表？'),
+        content: Text('将删除本地保存的「${entry.name}」及频道元数据，不影响影视接口、收藏和观看历史。'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await _perform(() async {
+      await _repository!.deleteM3uPlaylist(entry.id);
+      _showMessage('M3U 列表已删除');
+    });
   }
 
   Future<void> _setDefault(TvBoxConfigEntry entry) async {
@@ -310,6 +381,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               icon: const Icon(Icons.file_open_outlined),
               label: const Text('导入本地 JSON'),
             ),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _importM3uFile,
+              icon: const Icon(Icons.live_tv_outlined),
+              label: const Text('导入本地 M3U'),
+            ),
           ],
         ),
         if (_busy) ...[
@@ -341,6 +417,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
           )
         else
           for (final entry in _configs) _configCard(entry),
+        const SizedBox(height: 22),
+        Row(
+          children: [
+            const Expanded(
+              child: Text('本地 M3U 直播列表', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            ),
+            Text('${_m3uPlaylists.length} 个', style: const TextStyle(color: Colors.white60)),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (_m3uPlaylists.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(18),
+              child: Text('尚未导入 M3U 列表。选择你拥有或获授权的 .m3u / .m3u8 文件后，会在本机保存频道分组和元数据。'),
+            ),
+          )
+        else
+          for (final playlist in _m3uPlaylists) _m3uPlaylistCard(playlist),
         const SizedBox(height: 24),
         const Divider(),
         const ListTile(
@@ -356,6 +451,78 @@ class _SettingsScreenState extends State<SettingsScreen> {
           subtitle: Text('VIP 计划最多绑定 3 台设备（功能开发中）'),
         ),
       ],
+    );
+  }
+
+  Widget _m3uPlaylistCard(M3uPlaylistEntry entry) {
+    final groups = entry.playlist.groupedChannels.entries.toList();
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.live_tv_outlined),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(entry.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Text(
+                        '${entry.sourceFileName} · ${entry.channelCount} 个频道 · ${entry.groupCount} 个分组',
+                        style: const TextStyle(color: Colors.white60, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                if (entry.isDefault)
+                  const Chip(label: Text('当前列表'))
+                else
+                  TextButton(
+                    onPressed: _busy ? null : () => _setDefaultM3uPlaylist(entry),
+                    child: const Text('设为当前'),
+                  ),
+                IconButton(
+                  tooltip: '删除列表',
+                  onPressed: _busy ? null : () => _deleteM3uPlaylist(entry),
+                  icon: const Icon(Icons.delete_outline),
+                ),
+              ],
+            ),
+            for (final group in groups)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: Text('${group.key}（${group.value.length}）'),
+                children: [
+                  for (final channel in group.value.take(30))
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.tv_outlined, size: 18),
+                      title: Text(channel.name),
+                      subtitle: Text(
+                        channel.url,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: Text(
+                        channel.usesHttps ? 'HTTPS' : '非 HTTPS',
+                        style: const TextStyle(fontSize: 11, color: Colors.white60),
+                      ),
+                    ),
+                  if (group.value.length > 30)
+                    ListTile(
+                      dense: true,
+                      title: Text('另有 ${group.value.length - 30} 个频道，完整数据已保存在本机'),
+                    ),
+                ],
+              ),
+          ],
+        ),
+      ),
     );
   }
 
