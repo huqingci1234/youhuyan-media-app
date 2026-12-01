@@ -493,7 +493,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ],
             ),
-            for (final group in groups)
+            for (final group in groups.take(100))
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 title: Text('${group.key}（${group.value.length}）'),
@@ -519,6 +519,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       title: Text('另有 ${group.value.length - 30} 个频道，完整数据已保存在本机'),
                     ),
                 ],
+              ),
+            if (groups.length > 100)
+              ListTile(
+                dense: true,
+                title: Text('还有 ${groups.length - 100} 个分组，完整元数据已保存在本机'),
               ),
           ],
         ),
