@@ -1,8 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 import 'catalog_screen.dart';
 import 'media_library_screen.dart';
 import 'settings_screen.dart';
+
+const _mainSiteUrl = 'https://huqingci1234.github.io/hmh-share/';
+const _feedbackEmail = '89181207@aliyun.com';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -81,7 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _HomeContent extends StatelessWidget {
+class _HomeContent extends StatefulWidget {
   const _HomeContent({
     required this.onOpenSettings,
     required this.onOpenHistory,
@@ -91,16 +97,110 @@ class _HomeContent extends StatelessWidget {
   final VoidCallback onOpenHistory;
 
   @override
+  State<_HomeContent> createState() => _HomeContentState();
+}
+
+class _HomeContentState extends State<_HomeContent>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _floatController;
+  WebViewController? _webViewController;
+  String? _webError;
+  bool _webLoading = true;
+
+  bool get _supportsEmbeddedWebView =>
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS ||
+      defaultTargetPlatform == TargetPlatform.macOS;
+
+  @override
+  void initState() {
+    super.initState();
+    _floatController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 4),
+    )..repeat(reverse: true);
+
+    if (_supportsEmbeddedWebView) {
+      final controller = WebViewController()
+        ..setJavaScriptMode(JavaScriptMode.unrestricted)
+        ..setNavigationDelegate(
+          NavigationDelegate(
+            onPageStarted: (_) {
+              if (mounted) setState(() {
+                _webLoading = true;
+                _webError = null;
+              });
+            },
+            onPageFinished: (_) {
+              if (mounted) setState(() => _webLoading = false);
+            },
+            onWebResourceError: (error) {
+              if (error.isForMainFrame == true && mounted) {
+                setState(() {
+                  _webLoading = false;
+                  _webError = '主网站暂时无法加载，请检查网络后重试。';
+                });
+              }
+            },
+          ),
+        )
+        ..loadRequest(Uri.parse(_mainSiteUrl));
+      _webViewController = controller;
+    }
+  }
+
+  @override
+  void dispose() {
+    _floatController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openSiteExternally() async {
+    final ok = await launchUrl(
+      Uri.parse(_mainSiteUrl),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('暂时无法打开主网站')),
+      );
+    }
+  }
+
+  Future<void> _sendFeedback() async {
+    final uri = Uri(
+      scheme: 'mailto',
+      path: _feedbackEmail,
+      queryParameters: {'subject': '尤湖沿影视 APP 问题反馈'},
+    );
+    final ok = await launchUrl(uri);
+    if (!ok && mounted) {
+      await Clipboard.setData(const ClipboardData(text: _feedbackEmail));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('未能打开邮件应用，反馈邮箱已复制')),
+      );
+    }
+  }
+
+  Future<void> _reloadSite() async {
+    setState(() {
+      _webError = null;
+      _webLoading = true;
+    });
+    await _webViewController?.reload();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       children: [
         Container(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             gradient: const LinearGradient(
-              colors: [Color(0xFF394A9C), Color(0xFF202943)],
+              colors: [Color(0xFF243C79), Color(0xFF126B78), Color(0xFF432D75)],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -109,83 +209,166 @@ class _HomeContent extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'WELCOME',
-                style: TextStyle(letterSpacing: 2, color: Colors.white70),
-              ),
-              SizedBox(height: 12),
-              Text(
-                '发现喜欢的\n精彩内容',
+                'YOUHUYAN GLOBAL GROUP',
                 style: TextStyle(
-                  fontSize: 27,
-                  height: 1.25,
-                  fontWeight: FontWeight.bold,
+                  color: Colors.white70,
+                  letterSpacing: 1.5,
+                  fontSize: 11,
                 ),
               ),
               SizedBox(height: 8),
               Text(
-                '尤湖沿影视 · 让观影更简单',
-                style: TextStyle(color: Colors.white70),
+                '尤湖沿环球集团',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
+              SizedBox(height: 5),
+              Text('官方网站 · 内容与服务入口',
+                  style: TextStyle(color: Colors.white70)),
             ],
           ),
         ),
-        const SizedBox(height: 22),
-        const Text(
-          '内容频道',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-        ),
         const SizedBox(height: 12),
-        const Wrap(
-          spacing: 10,
-          runSpacing: 10,
+        AnimatedBuilder(
+          animation: _floatController,
+          builder: (context, child) {
+            final dx = (_floatController.value - 0.5) * 18;
+            return Transform.translate(
+              offset: Offset(dx, 0),
+              child: child,
+            );
+          },
+          child: Material(
+            color: const Color(0xFF202B45),
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: _supportsEmbeddedWebView ? null : _openSiteExternally,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 15,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.language, color: Color(0xFF75D6E8)),
+                    const SizedBox(width: 10),
+                    const Expanded(
+                      child: Text(
+                        _mainSiteUrl,
+                        style: TextStyle(
+                          color: Color(0xFF8FDFFF),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (!_supportsEmbeddedWebView)
+                      const Icon(Icons.open_in_new, size: 18),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
           children: [
-            _CategoryChip(icon: Icons.movie_outlined, label: '电影'),
-            _CategoryChip(icon: Icons.live_tv_outlined, label: '电视剧'),
-            _CategoryChip(icon: Icons.theater_comedy_outlined, label: '综艺'),
-            _CategoryChip(icon: Icons.animation_outlined, label: '动漫'),
-            _CategoryChip(icon: Icons.sensors, label: '直播'),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: _sendFeedback,
+                icon: const Icon(Icons.mail_outline),
+                label: const Text('问题反馈 / 联系我们'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            IconButton.filledTonal(
+              tooltip: '刷新主网站',
+              onPressed: _supportsEmbeddedWebView ? _reloadSite : _openSiteExternally,
+              icon: const Icon(Icons.refresh),
+            ),
           ],
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 8),
+        if (_supportsEmbeddedWebView)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: SizedBox(
+              height: 480,
+              child: Stack(
+                children: [
+                  WebViewWidget(controller: _webViewController!),
+                  if (_webLoading)
+                    const Align(
+                      alignment: Alignment.topCenter,
+                      child: LinearProgressIndicator(minHeight: 2),
+                    ),
+                  if (_webError != null)
+                    Positioned.fill(
+                      child: ColoredBox(
+                        color: Color(0xFF171D2A),
+                        child: Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(20),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.cloud_off, size: 36),
+                                SizedBox(height: 10),
+                                Text(_webError!, textAlign: TextAlign.center),
+                                SizedBox(height: 10),
+                                FilledButton.icon(
+                                  onPressed: _reloadSite,
+                                  icon: Icon(Icons.refresh),
+                                  label: Text('重新加载'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          )
+        else
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.open_in_browser),
+              title: const Text('在浏览器中打开主网站'),
+              subtitle: const Text('当前桌面平台使用系统浏览器访问网站。'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _openSiteExternally,
+            ),
+          ),
+        const SizedBox(height: 18),
+        const Text(
+          '快捷入口',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
         Card(
           child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.history)),
             title: const Text('继续观看'),
-            subtitle: const Text('查看最近保存的观看记录和播放进度'),
+            subtitle: const Text('查看本地保存的观看记录和播放进度'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: onOpenHistory,
+            onTap: widget.onOpenHistory,
           ),
         ),
-        const SizedBox(height: 8),
         Card(
           child: ListTile(
             leading: const CircleAvatar(child: Icon(Icons.link)),
-            title: const Text('导入影视配置'),
-            subtitle: const Text('添加你拥有或获授权的 HTTPS JSON 配置'),
+            title: const Text('接口管理'),
+            subtitle: const Text('导入和管理 JSON / M3U 资源配置'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: onOpenSettings,
+            onTap: widget.onOpenSettings,
           ),
         ),
-        const SizedBox(height: 8),
         const Text(
-          '当前为开发预览版；资源目录已接入，影视详情、站点检索 API 和实际播放器仍在开发中。观看历史页面目前展示本地保存的进度，尚不能直接续播。',
+          '主网站仅在 APP 内展示，不会修改网站仓库或网站内容。已有 JSON 接口、M3U 列表、收藏和观看历史均保留在原有本地存储中。',
           style: TextStyle(color: Colors.white54, fontSize: 12),
         ),
       ],
     );
   }
-}
-
-class _CategoryChip extends StatelessWidget {
-  const _CategoryChip({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Chip(
-        avatar: Icon(icon, size: 18),
-        label: Text(label),
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      );
 }
