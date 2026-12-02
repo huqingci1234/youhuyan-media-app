@@ -15,6 +15,7 @@
 - 媒体数据解析 V1：新增通用影视条目、分页、详情、播放源和集数数据模型；解析常见 TVBox/MacCMS JSON 的 list、data、data.list 结构及 vod_* 字段；播放地址只拆分为惰性字符串，不发起请求、不交给播放器。
 - 站点 API 网络层 V1：新增显式调用的 HTTPS GET 客户端，保留原有查询参数并支持附加分页/搜索参数；手动处理最多 3 次 HTTPS 重定向并拒绝降级；统一总超时、HTTP 200 状态校验、响应大小限制和严格 UTF-8；最后交由影视列表/详情解析器验证 JSON 结构。此服务当前尚未接入资源目录 UI。
 - M3U 本地导入/持久化 V1：支持系统文件选择器导入 .m3u/.m3u8；本地流式读取，15 秒读取超时、2 MiB 文件上限、严格 UTF-8 解码、最多 5000 个频道；完整解析和验证通过后才写入 SQLite。数据库升级为版本 2，并为既有版本 1 数据库增加 M3U 播放列表表；频道名称、地址及 tvg/group 元数据保存在本机，支持多列表、唯一默认列表、删除默认列表后自动提升剩余列表。设置页可查看分组和每组前 30 个频道；其余频道仍完整离线保存。所有 stream/logo/EPG 地址只作为惰性数据，不发起请求或自动播放。
+- M3U 本地直播目录 V1：资源页新增独立 M3U 标签，读取唯一默认本地列表；支持按分组、频道名称和 TVG 元数据搜索；分组频道采用弹出式懒加载列表，按 HTTPS/非 HTTPS 标记；只查看本地元数据，不请求频道地址、不自动播放。
 - 收藏/观看历史 Repository V1：收藏增删查、播放进度 upsert、历史读取/清理；按 siteKey:itemId 命名空间保存，不依赖接口配置 ID。
 - 收藏与历史界面 V1：独立导航入口、空状态、收藏取消、单条历史删除、清空历史、播放进度和最近更新时间展示；生产数据来自 SQLite。
 - UI 数据边界：收藏/历史页面通过 `MediaLibraryStore` 接口读取数据；生产环境由 SQLite Repository 实现，widget 测试使用内存替身，避免在 Flutter fake-async 区域启动 FFI 数据库任务；SQLite 行为仍由 Repository 测试单独验证。
@@ -44,6 +45,7 @@
 
 ## 本分支验证
 
-- 2026-11-30 GitHub Actions run #43 全部通过：Flutter 3.50.0/Android 环境、依赖解析、`flutter analyze`、完整 `flutter test`、Android Debug APK 构建和 Artifact 上传。该 APK 是未签名调试包，不是正式发布包。
+- 2026-11-30 GitHub Actions run #43 全部通过（基线 51 项测试）。
+- 2026-12-01 GitHub Actions run #51 对 M3U 本地导入与 SQLite v2 代码全部通过：Flutter/Android 环境、依赖解析、`flutter analyze`、完整 `flutter test`、Android Debug APK 构建和 Artifact 上传。该次运行验证的代码提交为 `89f7b1d`，之后的 `3377198` 仅增加开发日志。APK 为未签名调试包，不是正式发布包。
 
 推送 flutter-independent 分支会运行 .github/workflows/flutter-independent-ci.yml。CI 成功后上传 14 天有效的 Android Debug APK 构建产物。Debug APK 不能当作正式签名发布包。工作流对同一分支的验证会排队执行，不因后续提交自动取消正在运行的检查。

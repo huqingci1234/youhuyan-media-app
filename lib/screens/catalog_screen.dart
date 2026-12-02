@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/tvbox_catalog.dart';
+import '../models/m3u_playlist_entry.dart';
+import '../widgets/m3u_live_catalog_pane.dart';
 import '../repositories/tvbox_config_repository.dart';
 import '../services/tvbox_catalog_service.dart';
 
@@ -15,6 +17,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   final _searchController = TextEditingController();
   TvBoxConfigRepository? _repository;
   TvBoxCatalogSnapshot? _catalog;
+  M3uPlaylistEntry? _m3uPlaylist;
   bool _loading = true;
   String? _error;
   int _section = 0;
@@ -36,12 +39,20 @@ class _CatalogScreenState extends State<CatalogScreen> {
           await TvBoxConfigRepository.openForCurrentPlatform();
       _repository = repository;
       final entry = await repository.getDefaultConfig();
+      final playlists = await repository.listM3uPlaylists();
+      final M3uPlaylistEntry? m3uPlaylist = playlists.isEmpty
+          ? null
+          : playlists.firstWhere(
+              (playlist) => playlist.isDefault,
+              orElse: () => playlists.first,
+            );
 
       if (!mounted) return;
       setState(() {
         _catalog = entry == null
             ? null
             : const TvBoxCatalogService().parseEntry(entry);
+        _m3uPlaylist = m3uPlaylist;
         _loading = false;
         _error = null;
       });
@@ -133,24 +144,37 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ],
           ),
         ),
-        if (catalog != null)
+        if (catalog != null || _m3uPlaylist != null)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: Text(
-              '当前接口：${catalog.configName} · ${catalog.sites.length} 个站点 · ${catalog.liveGroups.length} 个直播分组 · ${catalog.liveChannelCount} 个内嵌频道',
-              style: const TextStyle(color: Colors.white60, fontSize: 12),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (catalog != null)
+                  Text(
+                    '当前接口：${catalog.configName} · ${catalog.sites.length} 个站点 · ${catalog.liveGroups.length} 个 JSON 直播分组',
+                    style: const TextStyle(color: Colors.white60, fontSize: 12),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                if (_m3uPlaylist != null)
+                  Text(
+                    '当前本地直播：${_m3uPlaylist!.name} · ${_m3uPlaylist!.channelCount} 个频道',
+                    style: const TextStyle(color: Colors.white60, fontSize: 12),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
             ),
           ),
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 10),
           child: TextField(
             controller: _searchController,
-            enabled: !_loading && catalog != null,
+            enabled: !_loading && (catalog != null || _m3uPlaylist != null),
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              hintText: '搜索站点名称、标识或直播频道',
+              hintText: '搜索站点、JSON 直播分组或 M3U 频道',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: _searchController.text.isEmpty
                   ? null
@@ -178,7 +202,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ButtonSegment<int>(
                 value: 1,
                 icon: const Icon(Icons.live_tv),
-                label: Text('直播 ${catalog?.liveChannelCount ?? 0}'),
+                label: Text('JSON 直播 ${catalog?.liveChannelCount ?? 0}'),
+              ),
+              ButtonSegment<int>(
+                value: 2,
+                icon: const Icon(Icons.playlist_play),
+                label: Text('M3U ${_m3uPlaylist?.channelCount ?? 0}'),
               ),
             ],
             selected: <int>{_section},
@@ -194,18 +223,41 @@ class _CatalogScreenState extends State<CatalogScreen> {
               : _error != null
                   ? _messageState(
                       icon: Icons.error_outline,
-                      title: '读取接口缓存失败',
+                      title: '读取资源缓存失败',
                       message: _error!,
                     )
-                  : catalog == null
+                  : catalog == null && _m3uPlaylist == null
                       ? _messageState(
                           icon: Icons.link_off,
-                          title: '还没有默认接口',
-                          message: '先到「我的 → 配置管理」导入你拥有或获授权的 JSON 配置。',
+                          title: '还没有默认资源',
+                          message: '先到「我的 → 配置管理」导入你拥有或获授权的 JSON 或 M3U 配置。',
                         )
                       : _section == 0
-                          ? _buildSites(sites)
-                          : _buildLiveGroups(groups),
+                          ? catalog == null
+                              ? _messageState(
+                                  icon: Icons.movie_outlined,
+                                  title: '还没有影视接口',
+                                  message: '导入并设置一个默认 TVBox JSON 配置后，这里会显示站点目录。',
+                                )
+                              : _buildSites(sites)
+                          : _section == 1
+                              ? catalog == null
+                                  ? _messageState(
+                                      icon: Icons.live_tv_outlined,
+                                      title: '没有 JSON 直播缓存',
+                                      message: '当前没有默认 JSON 接口；你也可以切换到 M3U 标签查看本地直播列表。',
+                                    )
+                                  : _buildLiveGroups(groups)
+                              : _m3uPlaylist == null
+                                  ? _messageState(
+                                      icon: Icons.playlist_remove,
+                                      title: '没有默认 M3U 列表',
+                                      message: '先到「我的 → 配置管理」导入本地 M3U/M3U8 文件并设为当前列表。',
+                                    )
+                                  : M3uLiveCatalogPane(
+                                      entry: _m3uPlaylist!,
+                                      query: query,
+                                    ),
         ),
       ],
     );
