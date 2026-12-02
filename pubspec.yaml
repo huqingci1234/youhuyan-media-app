@@ -17,6 +17,8 @@ dependencies:
   sqflite_common: ^2.5.17
   sqflite_common_ffi: ^2.4.7
   file_picker: ^13.4.1
+  url_launcher: ^6.3.2
+  webview_flutter: ^4.10.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,6 +1,16 @@
 name: Independent Flutter CI
 
 on:
+  pull_request:
+    branches:
+      - flutter-independent
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "analysis_options.yaml"
+      - ".github/workflows/flutter-independent-ci.yml"
   push:
     branches:
       - flutter-independent
