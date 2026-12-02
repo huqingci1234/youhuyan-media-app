@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:youhuyan_media/models/m3u_playlist.dart';
 import 'package:youhuyan_media/models/m3u_playlist_entry.dart';
