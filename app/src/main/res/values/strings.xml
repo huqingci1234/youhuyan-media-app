@@ -634,4 +634,16 @@
     <string name="dialog_min_choices">Select at least %1$d options</string>
     <string name="dialog_max_choices">Select at most %1$d options</string>
 
+
+    <string name="about_open_source">About &amp; Open-source Credits</string>
+    <string name="about_title">Youhuyan Cinema · Open-source Credits</string>
+    <string name="about_legal_notice">Youhuyan Cinema is a modified version based on FongMi/TV. Original project author: FongMi and contributors. Original project: https://github.com/FongMi/TV
+
+Modified on 2026-12-03. Changes include app branding and default resource configuration.
+
+This program is distributed under GNU GPL v3.0. You may copy, distribute, and modify it under that license and obtain the corresponding source code. The complete license and corresponding source are available in this repository.
+
+This program is provided AS IS, without warranties. Youhuyan Cinema is independent of the original FongMi/TV authors and contributors; they are not responsible for this modified version.</string>
+    <string name="about_project">Original project</string>
+    <string name="about_license">View GPL-3.0 License</string>
 </resources>
