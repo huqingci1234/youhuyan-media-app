@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "catalogId": "youhuyan-media",
+  "appName": "尤湖沿影视",
+  "version": 1,
+  "updatedAt": "2026-12-03T00:00:00Z",
+  "announcement": "欢迎使用尤湖沿影视。资源配置由管理员后续维护；请仅添加拥有合法使用权的内容。",
+  "community": {
+    "platform": "QQ",
+    "name": "尤湖沿影视交流群",
+    "groupNumber": "571111598",
+    "joinUrl": "https://qm.qq.com/"
+  },
+  "categories": [
+    {
+      "id": "notice",
+      "name": "使用说明",
+      "description": "本目录用于发布尤湖沿影视的在线配置说明与合法资源入口。"
+    }
+  ],
+  "entries": []
+}
