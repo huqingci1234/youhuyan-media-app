@@ -42,7 +42,7 @@ jobs:
 
       - name: Install Android SDK packages
         run: |
-          sdkmanager --channel=3 --install "platforms;android-37" "build-tools;37.0.0"
+          sdkmanager --channel=3 --install "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Build mobile and TV APKs
         run: |
