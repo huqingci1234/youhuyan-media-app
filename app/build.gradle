@@ -14,7 +14,11 @@ if (localPropsFile.exists()) {
 android {
     namespace = 'com.fongmi.android.tv'
 
-    compileSdk libs.versions.compileSdk.get().toInteger()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInteger()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInteger()
+        }
+    }
 
     defaultConfig {
         applicationId "com.youhuyan.media"
