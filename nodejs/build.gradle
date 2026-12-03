@@ -5,7 +5,11 @@ plugins {
 android {
     namespace = 'com.fongmi.nodejs'
 
-    compileSdk libs.versions.compileSdk.get().toInteger()
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInteger()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInteger()
+        }
+    }
 
     defaultConfig {
         minSdk libs.versions.minSdk.get().toInteger()
