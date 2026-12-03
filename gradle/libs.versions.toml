@@ -5,6 +5,7 @@ chaquopy = "17.2.0"
 minSdk = "24"
 targetSdk = "37"
 compileSdk = "37"
+compileSdkMinor = "2"
 buildTools = "37.0.0"
 
 annotation = "1.11.0"
