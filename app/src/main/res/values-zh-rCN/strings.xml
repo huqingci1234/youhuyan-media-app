@@ -1,7 +1,7 @@
 <resources xmlns:xliff="http://schemas.android.com/apk/res-auto">
 
     <!-- App -->
-    <string name="app_name">影视</string>
+    <string name="app_name">尤湖沿影视</string>
 
     <!-- Live -->
     <string name="live_pass">密码</string>
@@ -608,4 +608,16 @@
     <string name="dialog_min_choices">请选择至少 %1$d 个选项</string>
     <string name="dialog_max_choices">请选择最多 %1$d 个选项</string>
 
+
+    <string name="about_open_source">关于与开源致谢</string>
+    <string name="about_title">尤湖沿影视 · 开源致谢</string>
+    <string name="about_legal_notice">尤湖沿影视基于 FongMi/TV 开源项目进行二次开发。原项目作者：FongMi 及相关贡献者。原项目地址：https://github.com/FongMi/TV
+
+本版本修改日期：2026-12-03。修改内容包括应用品牌适配及默认资源配置调整。
+
+本程序依据 GNU GPL v3.0 许可发布。您可以依照该许可证复制、分发和修改本程序，并可获取对应源代码。完整许可证及本项目对应源代码请访问项目仓库。
+
+本程序按“现状”提供，不附带任何明示或默示保证。尤湖沿影视与 FongMi/TV 原作者及其贡献者相互独立；原作者不对本二次开发版本承担责任。</string>
+    <string name="about_project">原项目主页</string>
+    <string name="about_license">查看 GPL-3.0 许可证</string>
 </resources>
