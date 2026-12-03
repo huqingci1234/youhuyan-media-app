@@ -127,13 +127,37 @@ class _HomeContentState extends State<_HomeContent>
         ..setNavigationDelegate(
           NavigationDelegate(
             onPageStarted: (_) {
-              if (mounted) setState(() {
-                _webLoading = true;
-                _webError = null;
-              });
+              if (mounted) {
+                setState(() {
+                  _webLoading = true;
+                  _webError = null;
+                });
+              }
             },
             onPageFinished: (_) {
-              if (mounted) setState(() => _webLoading = false);
+              if (mounted) {
+                setState(() => _webLoading = false);
+              }
+              // Scroll the actual website document inside the WebView.
+              // No page content or source files on the website are modified.
+              _webViewController?.runJavaScript(r"""
+                (() => {
+                  if (window.__youhuyanScrollTimer) {
+                    clearInterval(window.__youhuyanScrollTimer);
+                  }
+                  window.__youhuyanScrollTimer = setInterval(() => {
+                    const page = document.scrollingElement ||
+                      document.documentElement;
+                    const maxScroll = page.scrollHeight - window.innerHeight;
+                    if (maxScroll <= 4) return;
+                    if (page.scrollTop >= maxScroll - 2) {
+                      page.scrollTo({top: 0, behavior: 'instant'});
+                    } else {
+                      page.scrollTop += 1;
+                    }
+                  }, 40);
+                })();
+              """);
             },
             onWebResourceError: (error) {
               if (error.isForMainFrame == true && mounted) {
@@ -177,6 +201,7 @@ class _HomeContentState extends State<_HomeContent>
     final ok = await launchUrl(uri);
     if (!ok && mounted) {
       await Clipboard.setData(const ClipboardData(text: _feedbackEmail));
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('未能打开邮件应用，反馈邮箱已复制')),
       );
