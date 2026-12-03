@@ -110,6 +110,7 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
         mBinding.danmaku.setOnClickListener(this::onDanmaku);
         mBinding.restore.setOnClickListener(this::onRestore);
         mBinding.version.setOnClickListener(this::onVersion);
+        mBinding.about.setOnClickListener(this::onAbout);
         mBinding.vod.setOnLongClickListener(this::onVodEdit);
         mBinding.vodHome.setOnClickListener(this::onVodHome);
         mBinding.live.setOnLongClickListener(this::onLiveEdit);
@@ -228,6 +229,20 @@ public class SettingActivity extends BaseActivity implements ConfigListener, Sit
 
     private void onVersion(View view) {
         Updater.get().start(this, true);
+    }
+
+    private void onAbout(View view) {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.about_title)
+                .setMessage(R.string.about_legal_notice)
+                .setPositiveButton(R.string.about_project, (dialog, which) -> {
+                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/FongMi/TV")));
+                })
+                .setNeutralButton(R.string.about_license, (dialog, which) -> {
+                    startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/huqingci1234/youhuyan-media-app/blob/youhuyan-fongmi-legal-dev/LICENSE.md")));
+                })
+                .setNegativeButton(R.string.dialog_negative, null)
+                .show();
     }
 
     private void setWallDefault(View view) {
