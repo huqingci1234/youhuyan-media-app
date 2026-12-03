@@ -7,6 +7,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('尤湖沿影视'), findsOneWidget);
-    expect(find.text('内容频道'), findsOneWidget);
+    expect(find.text('尤湖沿环球集团'), findsOneWidget);
   });
 }
