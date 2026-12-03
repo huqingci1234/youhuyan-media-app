@@ -1,0 +1,55 @@
+name: Build Youhuyan Android APKs
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - youhuyan-fongmi-legal-dev
+    paths:
+      - "app/**"
+      - "catvod/**"
+      - "chaquo/**"
+      - "nodejs/**"
+      - "quickjs/**"
+      - "thunder/**"
+      - "gradle/**"
+      - "*.gradle"
+      - "gradle.properties"
+      - ".github/workflows/build-youhuyan-apks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build mobile and TV preview APKs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platforms;android-37" "build-tools;37.0.0"
+
+      - name: Build mobile and TV APKs
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace assembleMobileDebug assembleLeanbackDebug
+
+      - name: Upload APK preview artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: youhuyan-media-debug-apks
+          path: app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
