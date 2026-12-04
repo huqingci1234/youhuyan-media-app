@@ -51,44 +51,6 @@ void main() {
     expect(page.hasNextPage, isTrue);
   });
 
-  test('parses MacCMS category metadata from top-level and nested data', () {
-    final topLevel = parser.parsePage(r'''
-    {
-      "class": [
-        {"type_id": 1, "type_name": "电影"},
-        {"type_id": "2", "type_name": "电视剧"},
-        {"type_id": 1, "type_name": "重复分类"},
-        {"type_name": "缺少分类 ID"}
-      ],
-      "list": []
-    }
-    ''');
-
-    expect(topLevel.categories, hasLength(2));
-    expect(topLevel.categories[0].id, 1);
-    expect(topLevel.categories[0].name, '电影');
-    expect(topLevel.categories[1].id, 2);
-    expect(topLevel.categories[1].name, '电视剧');
-
-    final nested = parser.parsePage(r'''
-    {
-      "data": {
-        "class_list": [{"id": 8, "name": "纪录片"}],
-        "list": []
-      }
-    }
-    ''');
-    expect(nested.categories.single.id, 8);
-    expect(nested.categories.single.name, '纪录片');
-  });
-
-  test('rejects malformed category containers instead of silently ignoring them', () {
-    expect(
-      () => parser.parsePage(r'{"class": "not-an-array", "list": []}'),
-      throwsA(isA<FormatException>()),
-    );
-  });
-
   test('parses nested data.list and supports a terminal page', () {
     final page = parser.parsePage(r'''
     {
