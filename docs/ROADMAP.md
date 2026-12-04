@@ -1,6 +1,6 @@
 # 尤湖沿影视 Flutter 工程路线图
 
-最后更新：2026-12-02
+最后更新：2026-12-04
 
 ## 平台范围
 
@@ -15,6 +15,7 @@
 - [x] 本地 JSON 文件导入和 HTTPS 远程 JSON 导入验证；不执行 spider、脚本或 JAR。
 - [x] 资源目录读取默认 JSON 离线缓存，展示站点和内嵌直播分组，并提供本地名称搜索。
 - [x] 影视条目、详情、播放源和分页响应的解析模型。
+- [x] TVBox/MacCMS 分类元数据解析：支持顶层 `class`、`class_list`，以及 `data.class` / `data.class_list` / `data.categories`；分类 ID 去重、无效项跳过、错误容器拒绝。
 - [x] 受控 HTTPS 站点 API GET 客户端（当前尚未接入影视目录 UI）。
 - [x] M3U/M3U8 本地文件导入、2 MiB/5000 频道限制、严格 UTF-8 解析、SQLite v1→v2 迁移、多列表和唯一默认列表。
 - [x] 收藏和观看历史独立于接口与 M3U 配置保存。
