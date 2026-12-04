@@ -27,9 +27,17 @@ class TvBoxMediaItem {
 }
 
 /// A single page returned by a JSON media API.
+class TvBoxMediaCategory {
+  const TvBoxMediaCategory({required this.id, required this.name});
+
+  final int id;
+  final String name;
+}
+
 class TvBoxMediaPage {
   const TvBoxMediaPage({
     required this.items,
+    this.categories = const [],
     this.currentPage,
     this.pageCount,
     this.pageSize,
@@ -37,6 +45,7 @@ class TvBoxMediaPage {
   });
 
   final List<TvBoxMediaItem> items;
+  final List<TvBoxMediaCategory> categories;
   final int? currentPage;
   final int? pageCount;
   final int? pageSize;
