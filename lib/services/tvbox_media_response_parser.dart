@@ -29,7 +29,6 @@ class TvBoxMediaResponseParser {
 
     return TvBoxMediaPage(
       items: List.unmodifiable(items),
-      categories: List.unmodifiable(_extractCategories(root, data)),
       currentPage: _firstInteger([root, data], const ['page', 'currentPage']),
       pageCount: _firstInteger(
         [root, data],
@@ -101,39 +100,6 @@ class TvBoxMediaResponseParser {
     }
 
     throw const FormatException('影视接口响应缺少 list 或 data 列表');
-  }
-
-  List<TvBoxMediaCategory> _extractCategories(
-    Map<String, Object?> root,
-    Map<String, Object?>? data,
-  ) {
-    Object? raw;
-    for (final map in [root, data]) {
-      if (map == null) continue;
-      for (final key in const ['class', 'class_list', 'categories']) {
-        if (map.containsKey(key)) {
-          raw = map[key];
-          break;
-        }
-      }
-      if (raw != null) break;
-    }
-    if (raw == null) return const [];
-    if (raw is! List) {
-      throw const FormatException('影视接口分类字段必须是数组');
-    }
-
-    final categories = <TvBoxMediaCategory>[];
-    final seen = <int>{};
-    for (final value in raw) {
-      final map = _asStringMap(value);
-      if (map == null) continue;
-      final id = _firstInteger([map], const ['type_id', 'id', 'typeId']);
-      final name = _firstText(map, const ['type_name', 'name', 'title']);
-      if (id == null || name == null || !seen.add(id)) continue;
-      categories.add(TvBoxMediaCategory(id: id, name: name));
-    }
-    return categories;
   }
 
   Map<String, Object?>? _extractFirstItem(
