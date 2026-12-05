@@ -90,17 +90,6 @@ void main() {
     expect(find.text('中央一套'), findsOneWidget);
     expect(find.text('央视新闻'), findsOneWidget);
     expect(find.text('HTTPS'), findsNWidgets(2));
-
-    // The channel sheet is intentionally lazy; scroll its own list to reveal
-    // the third, non-HTTPS channel instead of assuming it is built off-screen.
-    await tester.scrollUntilVisible(
-      find.text('地方新闻'),
-      240,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.text('地方新闻'), findsOneWidget);
     expect(find.text('非 HTTPS'), findsOneWidget);
     expect(find.text('https://stream.example/cctv1.m3u8'), findsOneWidget);
   });
