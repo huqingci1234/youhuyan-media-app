@@ -1,6 +1,6 @@
 # 尤湖沿影视 Flutter 工程路线图
 
-最后更新：2026-12-04
+最后更新：2026-12-06
 
 ## 平台范围
 
@@ -31,6 +31,13 @@
 - JSON / M3U 链接粘贴导入、文件导入和多接口管理属于独立的“接口”功能页，不混进主网站网页内容，也不把网站 URL 当成影视 JSON 接口。
 - 平台实施前置条件：先验证 WebView 插件对 Android、iOS/iPadOS、macOS 的支持；Windows 必须单独验证 WebView2 运行时与插件方案。若某平台无法可靠内嵌，不得用静态截图冒充网页，需明确标记平台差异。
 - 本条是已确认的产品行为，不代表 WebView 已完成；实际编码、自动滚动生命周期、TV 遥控器焦点及横竖屏行为仍待实现和 CI/设备验证。
+
+
+## 开发记录补充（2026-12-06）
+
+- CI run #58（提交 `0643342`）静态分析通过，但完整测试仍失败于 M3U 频道弹层测试：`find.byType(Scrollable).last` 在该测试树中未匹配到可滚动控件，导致 `scrollUntilVisible` 抛出 `Bad state: No element`。
+- 已为频道 ListView 添加稳定 key `m3u-channel-list`，测试改为从该 ListView 的后代中精确定位 Scrollable，避免依赖全局 Scrollable 顺序。
+- 本次修复尚待 CI 复验；不把提交等同于测试通过或 APK 构建成功。
 
 ## 正在推进
 
