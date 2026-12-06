@@ -95,7 +95,10 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('地方新闻'),
       240,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find.descendant(
+        of: find.byKey(const ValueKey('m3u-channel-list')),
+        matching: find.byType(Scrollable),
+      ),
     );
     await tester.pumpAndSettle();
 
