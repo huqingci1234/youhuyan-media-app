@@ -186,6 +186,7 @@ class M3uLiveCatalogPane extends StatelessWidget {
             ),
             Expanded(
               child: ListView.separated(
+                key: const ValueKey('m3u-channel-list'),
                 controller: scrollController,
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 20),
                 itemCount: channels.length,
