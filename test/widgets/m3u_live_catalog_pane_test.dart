@@ -95,7 +95,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.text('地方新闻'),
       240,
-      scrollable: find.descendant(
+      scrollable: find.ancestor(
         of: find.byKey(const ValueKey('m3u-channel-list')),
         matching: find.byType(Scrollable),
       ),
