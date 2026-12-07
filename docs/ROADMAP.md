@@ -1,6 +1,6 @@
 # 尤湖沿影视 Flutter 工程路线图
 
-最后更新：2026-12-06
+最后更新：2026-12-07
 
 ## 平台范围
 
@@ -35,9 +35,9 @@
 
 ## 开发记录补充（2026-12-06）
 
-- CI run #58（提交 `0643342`）静态分析通过，但完整测试仍失败于 M3U 频道弹层测试：`find.byType(Scrollable).last` 在该测试树中未匹配到可滚动控件，导致 `scrollUntilVisible` 抛出 `Bad state: No element`。
-- 已为频道 ListView 添加稳定 key `m3u-channel-list`，测试改为从该 ListView 的后代中精确定位 Scrollable，避免依赖全局 Scrollable 顺序。
-- 本次修复尚待 CI 复验；不把提交等同于测试通过或 APK 构建成功。
+- CI run #60（提交 `880b59e`）的环境准备、依赖解析和静态分析通过；Widget 测试仍失败，Android Debug APK 因测试失败被跳过。
+- 复核失败栈后确认：测试把 `Scrollable` 错当作频道 ListView 的后代；实际它是 ListView 的祖先。
+- 2026-12-07 已修正测试 Finder，改为从 `m3u-channel-list` 向上定位祖先 `Scrollable`；UI 与频道安全处理逻辑未变。修复提交后的 CI 待复验。
 
 ## 正在推进
 
