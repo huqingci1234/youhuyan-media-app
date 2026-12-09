@@ -92,13 +92,12 @@ void main() {
     expect(find.text('HTTPS'), findsNWidgets(2));
 
     // The channel sheet is intentionally lazy; reveal the third channel first.
-    await tester.scrollUntilVisible(
-      find.text('地方新闻'),
-      240,
-      scrollable: find.descendant(
-        of: find.byKey(const ValueKey('m3u-channel-list')),
-        matching: find.byType(Scrollable),
-      ),
+    // Drag the actual keyed ListView instead of asking scrollUntilVisible
+    // to resolve its internal Scrollable. This exercises the lazy viewport
+    // while avoiding a brittle finder against Flutter's internal widget tree.
+    await tester.drag(
+      find.byKey(const ValueKey('m3u-channel-list')),
+      const Offset(0, -600),
     );
     await tester.pumpAndSettle();
 
