@@ -70,3 +70,10 @@
 - 仅使用用户拥有或获授权的接口/内容；外来配置中的脚本、spider、JAR 等只作为非执行数据处理。
 - 任何空或无效资源响应不得覆盖最近一次成功缓存；刷新先验证完整结果再事务性替换。
 - 每个里程碑记录变更文件、测试结果、限制和下一步。
+
+
+## 开发记录补充（2026-12-09）
+
+- 复核 CI Run #62（提交 `50a33e1`）：Flutter 环境、依赖解析、静态分析通过；单一 Widget 测试仍在 `scrollUntilVisible` 内因 Scrollable Finder 未解析到元素而失败，导致 Android Debug APK 构建跳过。
+- 进一步确认失败位置在测试工具的滚动目标解析（`WidgetController.dragUntilVisible`），不是 M3U 解析、频道元数据或协议标记断言。今日改为直接拖动带稳定 Key 的频道 ListView，继续验证懒加载频道及非 HTTPS 标记；等待新 CI 复验。
+- 本次只修改测试，不改变频道 UI、URL 请求行为或播放器能力；未进行本地 Flutter 运行或真机验证。
