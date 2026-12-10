@@ -17,6 +17,8 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  static const String _youhuyanPresetUrl =
+      'https://gh-proxy.com/https://raw.githubusercontent.com/huqingci1234/resource-hub/main/yuhuyan.json';
   final _urlController = TextEditingController();
   TvBoxConfigRepository? _repository;
   TvBoxConfigImportService? _importService;
@@ -101,6 +103,39 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final entry = await _importService!.importRemote(url: url);
       _urlController.clear();
       _showMessage('已添加配置：${entry.name}');
+    });
+  }
+
+  Future<void> _importYouhuyanPreset() async {
+    await _perform(() async {
+      final normalizedPreset =
+          const TvBoxConfigValidator().normalizeHttpsUrl(_youhuyanPresetUrl);
+      final savedConfigs = await _repository!.listConfigs();
+      TvBoxConfigEntry? existing;
+      for (final config in savedConfigs) {
+        final sourceUrl = config.sourceUrl;
+        if (sourceUrl == null) continue;
+        if (const TvBoxConfigValidator().normalizeHttpsUrl(sourceUrl) ==
+            normalizedPreset) {
+          existing = config;
+          break;
+        }
+      }
+
+      if (existing != null) {
+        await _repository!.setDefaultConfig(existing.id);
+        _showMessage('尤湖沿接口已存在，已切换为默认接口');
+        return;
+      }
+
+      final entry = await _importService!.importRemote(
+        url: _youhuyanPresetUrl,
+        name: '尤湖沿影视接口',
+        makeDefault: true,
+      );
+      _showMessage(
+        '已添加尤湖沿接口：${entry.siteCount} 个站点、${entry.liveCount} 个直播源',
+      );
     });
   }
 
@@ -375,6 +410,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: _busy ? null : _importRemote,
               icon: const Icon(Icons.add_link),
               label: const Text('添加远程接口'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _importYouhuyanPreset,
+              icon: const Icon(Icons.auto_awesome_outlined),
+              label: const Text('一键添加尤湖沿接口'),
             ),
             OutlinedButton.icon(
               onPressed: _busy ? null : _importLocalFile,
