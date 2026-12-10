@@ -77,3 +77,11 @@
 - 复核 CI Run #62（提交 `50a33e1`）：Flutter 环境、依赖解析、静态分析通过；单一 Widget 测试仍在 `scrollUntilVisible` 内因 Scrollable Finder 未解析到元素而失败，导致 Android Debug APK 构建跳过。
 - 进一步确认失败位置在测试工具的滚动目标解析（`WidgetController.dragUntilVisible`），不是 M3U 解析、频道元数据或协议标记断言。今日改为直接拖动带稳定 Key 的频道 ListView，继续验证懒加载频道及非 HTTPS 标记；等待新 CI 复验。
 - 本次只修改测试，不改变频道 UI、URL 请求行为或播放器能力；未进行本地 Flutter 运行或真机验证。
+
+
+## 开发记录补充（2026-12-10）
+
+- 复核 CI Run #63（提交 `3f3de2e`）：Flutter 环境、依赖解析、静态分析通过；Widget 测试仍失败，Android Debug APK 未构建。
+- 重新审视失败测试目标：该用例只有 3 个频道，却通过手势强制滚动 `DraggableScrollableSheet` 内的 ListView；这把协议标签展示测试耦合到父级可拖动面板与子列表的手势仲裁。
+- 今日移除不必要的拖动步骤，直接在打开频道分组后验证三个频道、HTTPS 与非 HTTPS 标签。测试仍检查用户可见的安全提示，不改变生产 UI 或网络行为。
+- 本次提交后等待 CI 复验；未在本地运行 Flutter，不宣称测试或 APK 构建通过。
