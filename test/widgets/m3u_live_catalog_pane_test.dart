@@ -69,7 +69,7 @@ void main() {
     });
   });
 
-  testWidgets('opens a lazy channel list with protocol safety labels', (tester) async {
+  testWidgets('opens lazy channel groups and shows protocol safety labels', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -90,14 +90,18 @@ void main() {
     expect(find.text('中央一套'), findsOneWidget);
     expect(find.text('央视新闻'), findsOneWidget);
     expect(find.text('HTTPS'), findsNWidgets(2));
+    expect(find.text('https://stream.example/cctv1.m3u8'), findsOneWidget);
 
-    // This fixture contains only three channels, so the opened sheet can
-    // render the complete list without a scroll gesture. Keep this test
-    // focused on the user-visible protocol labels rather than Flutter's
-    // DraggableScrollableSheet gesture arbitration.
+    // Each group is opened independently. This exercises the lazy bottom
+    // sheet without assuming that off-screen ListView children are mounted.
+    await tester.tap(find.byTooltip('关闭频道列表'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('m3u-live-group-地方')));
+    await tester.pumpAndSettle();
+
     expect(find.text('地方新闻'), findsOneWidget);
     expect(find.text('非 HTTPS'), findsOneWidget);
-    expect(find.text('https://stream.example/cctv1.m3u8'), findsOneWidget);
+    expect(find.text('http://stream.example/local-news.m3u8'), findsOneWidget);
   });
 
   testWidgets('shows a clear empty state for unmatched search', (tester) async {
