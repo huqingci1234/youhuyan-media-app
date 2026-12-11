@@ -1,6 +1,6 @@
 # 尤湖沿影视 Flutter 工程路线图
 
-最后更新：2026-12-08
+最后更新：2026-12-11
 
 ## 平台范围
 
@@ -46,6 +46,13 @@
 - 复核 2026-12-07 CI Run #61：Flutter 环境、依赖解析和静态分析通过；Widget 测试在 `scrollUntilVisible` 中因 Scrollable Finder 未命中而失败，Android Debug APK 被跳过。
 - 根因进一步定位为 Finder 方向仍然错误：Scrollable 是带 `m3u-channel-list` Key 的 ListView 的后代。已改为 descendant Finder，测试 UI 与频道安全逻辑不变。
 - 修复提交 `50a33e1` 已进入 `flutter-independent`，等待新 CI 复验。
+
+## 最近验证（2026-12-11）
+
+- 独立分支最新提交 `17db030` 的 CI Run #66（2026-12-10）已成功：Flutter 3.50.0 环境、依赖解析、静态分析、完整测试、Android Debug APK 构建和 artifact 上传全部通过。
+- Run #66 上传了 `youhuyan-flutter-independent-debug-apk`（约 93 MB）。这是未签名 Debug APK，仅用于开发验证，不是正式发布包，也未进行真机验收。
+- 新增设置页「一键添加尤湖沿接口」：首次导入现有 `yuhuyan.json` 并设为默认；若规范化 URL 已存在则直接切换默认，避免重复添加。导入仍经过现有 JSON 验证和 SQLite 缓存流程；不执行 spider/JAR/远程脚本。
+- M3U 懒加载分组测试修复已在 Run #65 成功；后续 Run #66 再次全绿。
 
 ## 正在推进
 
