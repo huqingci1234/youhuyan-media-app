@@ -447,7 +447,8 @@ class _SitePreviewDialogState extends State<_SitePreviewDialog> {
                 Text('读取到 ${page.items.length} 条 · 第 ${page.currentPage ?? 1} 页'
                     '${page.pageCount == null ? '' : ' / ${page.pageCount}'}'),
                 const SizedBox(height: 8),
-                Flexible(
+                SizedBox(
+                  height: 360,
                   child: ListView.separated(
                     shrinkWrap: true,
                     itemCount: page.items.length > 30 ? 30 : page.items.length,
