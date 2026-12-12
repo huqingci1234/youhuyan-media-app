@@ -5,6 +5,8 @@ import '../models/m3u_playlist_entry.dart';
 import '../widgets/m3u_live_catalog_pane.dart';
 import '../repositories/tvbox_config_repository.dart';
 import '../services/tvbox_catalog_service.dart';
+import '../services/tvbox_site_api_client.dart';
+import '../models/tvbox_media.dart';
 
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key});
@@ -76,35 +78,30 @@ class _CatalogScreenState extends State<CatalogScreen> {
     return message;
   }
 
-  void _showSiteDetails(TvBoxSite site) {
+  Future<void> _showSiteDetails(TvBoxSite site) async {
+    final apiUrl = site.api;
+    if (apiUrl == null || apiUrl.trim().isEmpty) {
+      _showMessage('该站点没有声明独立 API 地址');
+      return;
+    }
+    if (!apiUrl.trim().startsWith('https://')) {
+      _showMessage('为保护连接安全，仅允许 HTTPS 站点 API');
+      return;
+    }
+
     showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(site.name),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SelectableText('站点标识：${site.key}'),
-            const SizedBox(height: 8),
-            Text('类型：${site.type?.toString() ?? '未指定'}'),
-            Text('支持搜索：${site.searchable ? '是' : '否'}'),
-            Text('快捷搜索：${site.quickSearch ? '是' : '否'}'),
-            Text('筛选：${site.filterable ? '是' : '否'}'),
-            const SizedBox(height: 10),
-            const Text(
-              '站点 API 地址仅作为配置数据保存；当前版本不会执行 spider 或自动请求远程接口。',
-              style: TextStyle(color: Colors.white60, fontSize: 12),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('关闭'),
-          ),
-        ],
+      builder: (dialogContext) => _SitePreviewDialog(
+        site: site,
+        apiUrl: apiUrl,
       ),
+    );
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
     );
   }
 
@@ -371,6 +368,120 @@ class _CatalogScreenState extends State<CatalogScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+class _SitePreviewDialog extends StatefulWidget {
+  const _SitePreviewDialog({required this.site, required this.apiUrl});
+
+  final TvBoxSite site;
+  final String apiUrl;
+
+  @override
+  State<_SitePreviewDialog> createState() => _SitePreviewDialogState();
+}
+
+class _SitePreviewDialogState extends State<_SitePreviewDialog> {
+  late Future<TvBoxMediaPage> _request;
+
+  @override
+  void initState() {
+    super.initState();
+    _request = _load();
+  }
+
+  Future<TvBoxMediaPage> _load() {
+    return const TvBoxSiteApiClient().fetchPage(
+      apiUrl: widget.apiUrl,
+      queryParameters: const {'ac': 'list', 'pg': '1'},
+    );
+  }
+
+  void _retry() => setState(() => _request = _load());
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.site.name),
+      content: SizedBox(
+        width: 520,
+        child: FutureBuilder<TvBoxMediaPage>(
+          future: _request,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const SizedBox(
+                height: 120,
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (snapshot.hasError) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('站点目录读取失败'),
+                  const SizedBox(height: 8),
+                  Text(
+                    snapshot.error.toString(),
+                    style: const TextStyle(color: Colors.redAccent, fontSize: 12),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _retry,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('重试'),
+                  ),
+                ],
+              );
+            }
+            final page = snapshot.data!;
+            if (page.items.isEmpty) {
+              return const Text('接口已响应，但第一页没有返回可识别的影视条目。');
+            }
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('读取到 ${page.items.length} 条 · 第 ${page.currentPage ?? 1} 页'
+                    '${page.pageCount == null ? '' : ' / ${page.pageCount}'}'),
+                const SizedBox(height: 8),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: page.items.length > 30 ? 30 : page.items.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final item = page.items[index];
+                      return ListTile(
+                        dense: true,
+                        title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Text([
+                          if (item.year != null) item.year!,
+                          if (item.category != null) item.category!,
+                          if (item.remarks != null) item.remarks!,
+                        ].join(' · ')),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  '当前仅读取并展示授权 API 的目录元数据；尚未请求详情或打开播放地址。',
+                  style: TextStyle(color: Colors.white60, fontSize: 11),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('关闭'),
+        ),
+      ],
     );
   }
 }
