@@ -393,7 +393,7 @@ class _SitePreviewDialogState extends State<_SitePreviewDialog> {
   }
 
   Future<TvBoxMediaPage> _load() {
-    return const TvBoxSiteApiClient().fetchPage(
+    return TvBoxSiteApiClient().fetchPage(
       apiUrl: widget.apiUrl,
       queryParameters: const {'ac': 'list', 'pg': '1'},
     );
