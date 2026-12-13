@@ -102,3 +102,11 @@
 - 本次变更文件：`lib/screens/catalog_screen.dart`。提交：`42bd03b`（随后布局约束修正）。
 - 本次代码已推送到 `flutter-independent`；自动 CI 正在等待/运行，尚不能宣称本里程碑测试或 APK 构建通过。未进行本地 Flutter SDK 编译或真机验证。
 - 下一步：核查 CI；通过后增加分类选择与关键词搜索参数映射的单元/集成测试，再实现详情元数据请求。播放地址仍保持惰性数据，直至独立安全校验与播放器方案完成。
+
+
+## 最近验证（2026-12-13）
+
+- 复核 2026-12-12 站点目录 API 预览提交对应 CI Run #68（run ID：48921831019）：Flutter 环境准备和依赖解析通过；静态分析失败，单测与 Android Debug APK 构建因此跳过。
+- 失败原因已从完整 job log 精确定位：`lib/screens/catalog_screen.dart:396` 将非 const 的 `TvBoxSiteApiClient` 构造函数写成 const 调用（`const_with_non_const`）。
+- 已在独立分支移除该处错误的 const，修复提交 `683c3aa`。等待该修复提交触发的 CI 复验；当前不宣称测试或 APK 构建通过。
+- 本次未改动 `resource-hub`、生产 JSON 或主分支；未执行本地 Flutter 编译或设备测试。
