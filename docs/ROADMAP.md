@@ -1,6 +1,6 @@
 # 尤湖沿影视 Flutter 工程路线图
 
-最后更新：2026-12-11
+最后更新：2026-12-14
 
 ## 平台范围
 
@@ -110,3 +110,12 @@
 - 失败原因已从完整 job log 精确定位：`lib/screens/catalog_screen.dart:396` 将非 const 的 `TvBoxSiteApiClient` 构造函数写成 const 调用（`const_with_non_const`）。
 - 已在独立分支移除该处错误的 const，修复提交 `683c3aa`。等待该修复提交触发的 CI 复验；当前不宣称测试或 APK 构建通过。
 - 本次未改动 `resource-hub`、生产 JSON 或主分支；未执行本地 Flutter 编译或设备测试。
+
+
+## 最近验证（2026-12-14）
+
+- 复核修复提交 `683c3aa458ec211ee0892cb101e245b2dd0683db` 对应 GitHub Actions Run #69（run ID：49056083333）：Flutter 3.50.0 环境准备、Android 构建环境检查、平台 wrapper 生成、依赖解析、静态分析、完整单元/Widget 测试、Android Debug APK 构建和 artifact 上传全部成功。
+- Run #69 的唯一 job `150896371272` 所有步骤均为 completed/success；产物 `youhuyan-flutter-independent-debug-apk` 已上传，约 93.35 MB，artifact ID `16651442495`，有效期至 2026-12-27（GitHub 显示）。
+- 该产物是未签名 Debug APK，仅用于开发验证；没有完成签名、真机安装/播放验收，不是正式发行包。
+- 本次复核确认 2026-12-13 修复的站点目录 API 页面已通过 CI 静态分析和测试门禁。当前目录弹窗仅请求 `ac=list&pg=1` 并展示第一页元数据；分类筛选、关键词远程搜索、翻页和详情/播放链路仍未完成。
+- 未改动 `resource-hub`、生产 JSON 或主分支；本次没有本地 Flutter SDK/设备环境，未进行本地编译或真机验证。
