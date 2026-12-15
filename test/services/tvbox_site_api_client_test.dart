@@ -196,6 +196,43 @@ void main() {
     );
   });
 
+  test('maps category, keyword and pagination parameters without losing API token', () async {
+    final api = client(
+      () => MockClient((request) async {
+        expect(request.url.queryParameters['token'], 'owned-config-token');
+        expect(request.url.queryParameters['ac'], 'list');
+        expect(request.url.queryParameters['t'], '12');
+        expect(request.url.queryParameters['wd'], '星际');
+        expect(request.url.queryParameters['pg'], '3');
+        return http.Response(
+          jsonEncode({
+            'page': 3,
+            'pagecount': 5,
+            'list': [
+              {'vod_id': 'm-3', 'vod_name': '分页测试条目'},
+            ],
+          }),
+          200,
+        );
+      }),
+    );
+
+    final page = await api.fetchPage(
+      apiUrl: 'https://authorized.example/api.php?token=owned-config-token',
+      queryParameters: const {
+        'ac': 'list',
+        't': '12',
+        'wd': '星际',
+        'pg': '3',
+      },
+    );
+
+    expect(page.items.single.id, 'm-3');
+    expect(page.currentPage, 3);
+    expect(page.pageCount, 5);
+    expect(page.hasNextPage, isTrue);
+  });
+
   test('applies one total timeout to a stalled response', () async {
     final neverCompletes = Completer<http.Response>();
     final api = client(
