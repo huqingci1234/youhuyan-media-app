@@ -375,114 +375,124 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
 class _SitePreviewDialog extends StatefulWidget {
   const _SitePreviewDialog({required this.site, required this.apiUrl});
-
   final TvBoxSite site;
   final String apiUrl;
-
   @override
   State<_SitePreviewDialog> createState() => _SitePreviewDialogState();
 }
-
 class _SitePreviewDialogState extends State<_SitePreviewDialog> {
+  final _searchController = TextEditingController();
   late Future<TvBoxMediaPage> _request;
-
+  int _pageNumber = 1;
+  int? _categoryId;
   @override
-  void initState() {
-    super.initState();
-    _request = _load();
+  void initState() { super.initState(); _request = _loadPage(1); }
+  Future<TvBoxMediaPage> _loadPage(int pageNumber) {
+    final parameters = <String, String>{'ac': 'list', 'pg': pageNumber.toString()};
+    final keyword = _searchController.text.trim();
+    if (keyword.isNotEmpty) parameters['wd'] = keyword;
+    if (_categoryId != null) parameters['t'] = _categoryId.toString();
+    return TvBoxSiteApiClient().fetchPage(apiUrl: widget.apiUrl, queryParameters: parameters);
   }
-
-  Future<TvBoxMediaPage> _load() {
-    return TvBoxSiteApiClient().fetchPage(
-      apiUrl: widget.apiUrl,
-      queryParameters: const {'ac': 'list', 'pg': '1'},
-    );
-  }
-
-  void _retry() => setState(() => _request = _load());
-
+  void _search() => setState(() { _pageNumber = 1; _request = _loadPage(1); });
+  void _selectCategory(int? value) => setState(() { _categoryId = value; _pageNumber = 1; _request = _loadPage(1); });
+  void _changePage(int value) => setState(() { _pageNumber = value; _request = _loadPage(value); });
+  void _retry() => setState(() => _request = _loadPage(_pageNumber));
+  @override
+  void dispose() { _searchController.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.site.name),
       content: SizedBox(
-        width: 520,
-        child: FutureBuilder<TvBoxMediaPage>(
-          future: _request,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const SizedBox(
-                height: 120,
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-            if (snapshot.hasError) {
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+        width: 560, height: 560,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Expanded(child: TextField(
+              key: const ValueKey('site-preview-search'),
+              controller: _searchController,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (_) => _search(),
+              decoration: InputDecoration(
+                hintText: widget.site.searchable ? '搜索影视名称' : '此站点未声明搜索能力，仍可尝试查询',
+                prefixIcon: const Icon(Icons.search), isDense: true,
+              ),
+            )),
+            IconButton(tooltip: '搜索', onPressed: _search, icon: const Icon(Icons.arrow_forward)),
+          ]),
+          const SizedBox(height: 8),
+          Expanded(child: FutureBuilder<TvBoxMediaPage>(
+            future: _request,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+              if (snapshot.hasError) {
+                return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                   const Text('站点目录读取失败'),
                   const SizedBox(height: 8),
-                  Text(
-                    snapshot.error.toString(),
-                    style: const TextStyle(color: Colors.redAccent, fontSize: 12),
-                  ),
+                  Text(snapshot.error.toString(), style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
                   const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: _retry,
-                    icon: const Icon(Icons.refresh),
-                    label: const Text('重试'),
+                  OutlinedButton.icon(onPressed: _retry, icon: const Icon(Icons.refresh), label: const Text('重试')),
+                ]));
+              }
+              final page = snapshot.data!;
+              final categories = page.categories;
+              final selectedExists = _categoryId == null || categories.any((category) => category.id == _categoryId);
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (categories.isNotEmpty)
+                  DropdownButtonFormField<int?>(
+                    key: const ValueKey('site-preview-category'),
+                    value: selectedExists ? _categoryId : null,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: '影视分类', isDense: true),
+                    items: [
+                      const DropdownMenuItem<int?>(value: null, child: Text('全部分类')),
+                      for (final category in categories)
+                        DropdownMenuItem<int?>(value: category.id, child: Text(category.name)),
+                    ],
+                    onChanged: _selectCategory,
                   ),
-                ],
-              );
-            }
-            final page = snapshot.data!;
-            if (page.items.isEmpty) {
-              return const Text('接口已响应，但第一页没有返回可识别的影视条目。');
-            }
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('读取到 ${page.items.length} 条 · 第 ${page.currentPage ?? 1} 页'
-                    '${page.pageCount == null ? '' : ' / ${page.pageCount}'}'),
-                const SizedBox(height: 8),
-                SizedBox(
-                  height: 360,
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: page.items.length > 30 ? 30 : page.items.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (context, index) {
-                      final item = page.items[index];
-                      return ListTile(
-                        dense: true,
-                        title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-                        subtitle: Text([
-                          if (item.year != null) item.year!,
-                          if (item.category != null) item.category!,
-                          if (item.remarks != null) item.remarks!,
-                        ].join(' · ')),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  '当前仅读取并展示授权 API 的目录元数据；尚未请求详情或打开播放地址。',
-                  style: TextStyle(color: Colors.white60, fontSize: 11),
-                ),
-              ],
-            );
-          },
-        ),
+                const SizedBox(height: 6),
+                Text('本页 ${page.items.length} 条 · 第 ${page.currentPage ?? _pageNumber} 页'
+                  '${page.pageCount == null ? '' : ' / ${page.pageCount}'}'
+                  '${page.totalCount == null ? '' : ' · 共 ${page.totalCount} 条'}',
+                  style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                const SizedBox(height: 4),
+                Expanded(child: page.items.isEmpty
+                  ? const Center(child: Text('没有找到影视条目，请调整分类或关键词。'))
+                  : ListView.separated(
+                      key: const ValueKey('site-preview-results'),
+                      itemCount: page.items.length > 30 ? 30 : page.items.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final item = page.items[index];
+                        return ListTile(
+                          dense: true,
+                          title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text([
+                            if (item.year != null) item.year!,
+                            if (item.category != null) item.category!,
+                            if (item.remarks != null) item.remarks!,
+                          ].join(' · ')),
+                        );
+                      },
+                    )),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  TextButton.icon(
+                    onPressed: _pageNumber > 1 ? () => _changePage(_pageNumber - 1) : null,
+                    icon: const Icon(Icons.chevron_left), label: const Text('上一页')),
+                  TextButton.icon(
+                    onPressed: page.hasNextPage ? () => _changePage(_pageNumber + 1) : null,
+                    icon: const Icon(Icons.chevron_right), label: const Text('下一页')),
+                ]),
+              ]);
+            },
+          )),
+          const SizedBox(height: 4),
+          const Text('当前仅读取并展示授权 API 的目录元数据；尚未请求详情或打开播放地址。',
+            style: TextStyle(color: Colors.white60, fontSize: 11)),
+        ]),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('关闭'),
-        ),
-      ],
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('关闭'))],
     );
   }
 }
