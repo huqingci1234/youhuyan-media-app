@@ -126,3 +126,11 @@
 - 复用受控 HTTPS API 客户端，原 URL 查询参数继续保留；目录结果仍仅展示元数据，不触发播放地址。
 - 代码提交：`a4e438962e423328562631066bf3d66969feaeea`。该提交的 push workflow 查询目前未返回运行记录，CI 状态待核查；未在本地编译或真机测试。
 - 开发日志：`docs/development-log/2026-12-16.md`。
+
+
+## 最近验证与修复（2026-12-17）
+
+- 核查 2026-12-16 分类/搜索/分页提交 `a4e4389` 对应 CI Run #71（run ID：49700431508）：Flutter 环境准备、依赖解析通过；静态分析因 `lib/screens/catalog_screen.dart:444` 使用已弃用的 `DropdownButtonFormField.value` 而失败，单测与 Android Debug APK 构建被跳过。
+- 已将该字段改为 `initialValue`，并使分类控件 Key 随当前选中分类变化，避免 FormField 保留旧选择状态。修复提交：`329d6ae6c4bbcc3ab42d298a1d5e9ae373e48af4`。
+- 修复提交已推送；新 CI 尚未完成，不能标记为通过。未在本地运行 Flutter SDK，也未进行设备测试。
+- 下一步：核查修复后的 CI；通过后为分类切换、搜索和分页补充 Widget 测试，并推进详情元数据请求。
