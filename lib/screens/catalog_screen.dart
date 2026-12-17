@@ -440,8 +440,8 @@ class _SitePreviewDialogState extends State<_SitePreviewDialog> {
               return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 if (categories.isNotEmpty)
                   DropdownButtonFormField<int?>(
-                    key: const ValueKey('site-preview-category'),
-                    value: selectedExists ? _categoryId : null,
+                    key: ValueKey('site-preview-category-${selectedExists ? _categoryId ?? 'all' : 'all'}'),
+                    initialValue: selectedExists ? _categoryId : null,
                     isExpanded: true,
                     decoration: const InputDecoration(labelText: '影视分类', isDense: true),
                     items: [
