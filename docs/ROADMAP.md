@@ -1,6 +1,6 @@
 # 尤湖沿影视 Flutter 工程路线图
 
-最后更新：2026-12-16
+最后更新：2026-12-18
 
 ## 平台范围
 
@@ -134,3 +134,12 @@
 - 已将该字段改为 `initialValue`，并使分类控件 Key 随当前选中分类变化，避免 FormField 保留旧选择状态。修复提交：`329d6ae6c4bbcc3ab42d298a1d5e9ae373e48af4`。
 - 修复提交已推送；新 CI 尚未完成，不能标记为通过。未在本地运行 Flutter SDK，也未进行设备测试。
 - 下一步：核查修复后的 CI；通过后为分类切换、搜索和分页补充 Widget 测试，并推进详情元数据请求。
+
+
+## 最近验证与修复（2026-12-18）
+
+- 复核分类控件修复提交 `329d6ae6` 对应 CI Run #72（run ID：49957958869）：Flutter 环境、依赖解析和静态分析全部通过；单元测试有 1 项失败，Android Debug APK 构建因此跳过。
+- 失败不是生产 API 客户端问题，而是新增测试夹具用 `http.Response(String,...)` 默认 Latin-1 编码承载中文 JSON，触发 `Invalid argument (string): Contains invalid characters`。
+- 已在测试响应中明确添加 `content-type: application/json; charset=utf-8`，修复提交 `8ebee54173d76b2cacecf3d3517db282f422f54c`。仅修改测试夹具，不改变生产代码或网络行为。
+- 新提交的 CI 结果待确认；当前不能宣称完整测试或 APK 构建通过。
+- 下一步：核查新 CI；通过后增加分类/搜索/分页 Widget 状态测试，再接入影视详情元数据请求。
