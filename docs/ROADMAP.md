@@ -143,3 +143,13 @@
 - 已在测试响应中明确添加 `content-type: application/json; charset=utf-8`，修复提交 `8ebee54173d76b2cacecf3d3517db282f422f54c`。仅修改测试夹具，不改变生产代码或网络行为。
 - 新提交的 CI 结果待确认；当前不能宣称完整测试或 APK 构建通过。
 - 下一步：核查新 CI；通过后增加分类/搜索/分页 Widget 状态测试，再接入影视详情元数据请求。
+
+
+## 最近验证（2026-12-19）
+
+- 复核测试夹具修复提交 `8ebee54173d76b2cacecf3d3517db282f422f54c` 对应 GitHub Actions Run #73（run ID：50212759808）：Flutter 3.50.0、Android 环境准备、依赖解析、静态分析、完整测试、Android Debug APK 构建和 artifact 上传全部成功。
+- Run #73 的 job `154861054670` 所有步骤均 completed/success；这是 CI 开发构建，不代表真机安装或播放验收。
+- 复核 `lib/screens/catalog_screen.dart`：分类选择、关键词提交、分页按钮、请求失败重试和空结果状态已在站点预览对话框中实现；目前仍是目录元数据预览，列表条目尚未连接详情页面，未调用播放地址。
+- 复核 `test/services/tvbox_site_api_client_test.dart`：HTTPS、查询参数保留、中文关键词、分页、重定向限制、状态码、响应大小、JSON 结构和超时均有网络层测试。当前尚无独立的目录预览 Widget 测试文件。
+- 本次只更新路线图和开发日志；未改动 `resource-hub`、生产 JSON 或 `main` 分支。没有本地 Flutter SDK/设备环境，未进行本地编译或真机测试。
+- 下一步：为目录预览对话框抽离可注入 API client 并补 Widget 测试；随后接入详情元数据请求。播放地址继续作为惰性数据，需独立安全验证后才可进入播放器。
