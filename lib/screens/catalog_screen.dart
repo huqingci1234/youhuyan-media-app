@@ -9,7 +9,10 @@ import '../services/tvbox_site_api_client.dart';
 import '../models/tvbox_media.dart';
 
 class CatalogScreen extends StatefulWidget {
-  const CatalogScreen({super.key});
+  const CatalogScreen({super.key, this.siteApiClient});
+
+  /// Optional API client seam for deterministic widget tests.
+  final TvBoxSiteApiClient? siteApiClient;
 
   @override
   State<CatalogScreen> createState() => _CatalogScreenState();
@@ -18,6 +21,7 @@ class CatalogScreen extends StatefulWidget {
 class _CatalogScreenState extends State<CatalogScreen> {
   final _searchController = TextEditingController();
   TvBoxConfigRepository? _repository;
+  late final TvBoxSiteApiClient _siteApiClient;
   TvBoxCatalogSnapshot? _catalog;
   M3uPlaylistEntry? _m3uPlaylist;
   bool _loading = true;
@@ -27,6 +31,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   @override
   void initState() {
     super.initState();
+    _siteApiClient = widget.siteApiClient ?? TvBoxSiteApiClient();
     _load();
   }
 
@@ -94,6 +99,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
       builder: (dialogContext) => _SitePreviewDialog(
         site: site,
         apiUrl: apiUrl,
+        apiClient: _siteApiClient,
       ),
     );
   }
@@ -374,9 +380,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
 
 class _SitePreviewDialog extends StatefulWidget {
-  const _SitePreviewDialog({required this.site, required this.apiUrl});
+  const _SitePreviewDialog({
+    required this.site,
+    required this.apiUrl,
+    required this.apiClient,
+  });
   final TvBoxSite site;
   final String apiUrl;
+  final TvBoxSiteApiClient apiClient;
   @override
   State<_SitePreviewDialog> createState() => _SitePreviewDialogState();
 }
@@ -392,7 +403,7 @@ class _SitePreviewDialogState extends State<_SitePreviewDialog> {
     final keyword = _searchController.text.trim();
     if (keyword.isNotEmpty) parameters['wd'] = keyword;
     if (_categoryId != null) parameters['t'] = _categoryId.toString();
-    return TvBoxSiteApiClient().fetchPage(apiUrl: widget.apiUrl, queryParameters: parameters);
+    return widget.apiClient.fetchPage(apiUrl: widget.apiUrl, queryParameters: parameters);
   }
   void _search() => setState(() { _pageNumber = 1; _request = _loadPage(1); });
   void _selectCategory(int? value) => setState(() { _categoryId = value; _pageNumber = 1; _request = _loadPage(1); });
