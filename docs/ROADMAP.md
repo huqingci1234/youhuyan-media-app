@@ -153,3 +153,12 @@
 - 复核 `test/services/tvbox_site_api_client_test.dart`：HTTPS、查询参数保留、中文关键词、分页、重定向限制、状态码、响应大小、JSON 结构和超时均有网络层测试。当前尚无独立的目录预览 Widget 测试文件。
 - 本次只更新路线图和开发日志；未改动 `resource-hub`、生产 JSON 或 `main` 分支。没有本地 Flutter SDK/设备环境，未进行本地编译或真机测试。
 - 下一步：为目录预览对话框抽离可注入 API client 并补 Widget 测试；随后接入详情元数据请求。播放地址继续作为惰性数据，需独立安全验证后才可进入播放器。
+
+
+## 开发记录补充（2026-12-21）
+
+- 检查当前分支 `flutter-independent`、路线图、目录页面、TVBox API 客户端及网络层测试。确认站点预览对话框原先直接在内部创建 `TvBoxSiteApiClient`，使页面测试难以注入确定性的模拟 HTTP 客户端。
+- 已为 `CatalogScreen` 增加可选 `siteApiClient` 注入点，并将同一客户端传入站点预览对话框；对话框现在通过注入实例请求目录，不再自行创建网络客户端。
+- 代码提交：`f41fa3d8d30998ada056b383187a043a7746cd53`。本次只修改 `lib/screens/catalog_screen.dart`，未改动网络安全策略、播放行为、生产配置、`resource-hub` 或主分支。
+- 验证边界：本次没有本地 Flutter SDK 环境，尚未运行 dart format、flutter analyze、测试或构建；本提交对应 CI 尚待检查。因此本里程碑仅确认代码提交成功，不能标记为编译/测试通过。
+- 下一步：基于注入点为目录预览补充可重复的 Widget 测试（搜索提交、分类选择、分页、错误重试、空结果），然后实现条目详情页。播放 URL 仍保持惰性数据，必须经独立安全验证后才可交给播放器。
