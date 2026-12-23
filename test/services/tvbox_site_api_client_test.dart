@@ -87,6 +87,39 @@ void main() {
         'https://media.example/episode.m3u8');
   });
 
+  test('detail request preserves the configured token and sends detail identifiers', () async {
+    final api = client(
+      () => MockClient((request) async {
+        expect(request.method, 'GET');
+        expect(request.url.scheme, 'https');
+        expect(request.url.queryParameters['token'], 'authorized-config-token');
+        expect(request.url.queryParameters['ac'], 'detail');
+        expect(request.url.queryParameters['ids'], 'movie-42');
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({
+            'list': [{
+              'vod_id': 'movie-42',
+              'vod_name': '详情请求参数测试',
+              'vod_play_from': '测试线路',
+              'vod_play_url': '第1集\$https://media.example/episode.m3u8',
+            }],
+          })),
+          200,
+        );
+      }),
+    );
+
+    final detail = await api.fetchDetail(
+      apiUrl: 'https://authorized.example/api.php?token=authorized-config-token',
+      queryParameters: const {'ac': 'detail', 'ids': 'movie-42'},
+    );
+
+    expect(detail.item.id, 'movie-42');
+    expect(detail.item.title, '详情请求参数测试');
+    expect(detail.playbackSources.single.episodes.single.url,
+        'https://media.example/episode.m3u8');
+  });
+
   test('rejects HTTP URLs and user-info URLs before creating a client',
       () async {
     var clientCreated = false;
