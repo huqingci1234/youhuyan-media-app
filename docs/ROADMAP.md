@@ -1,6 +1,6 @@
 # 尤湖沿影视 Flutter 工程路线图
 
-最后更新：2026-12-22
+最后更新：2026-12-24
 
 ## 平台范围
 
@@ -179,3 +179,14 @@
 - 测试代码提交：`53cae700ea9d2feb371f2adeb9a40e5fedcb79cf`。本次仅新增网络层测试，不改动生产请求逻辑、用户配置或 resource-hub。
 - 该提交的 CI 结果需以 GitHub Actions 实际运行状态为准；本次没有本地 Flutter SDK/设备环境，未执行本地测试、编译或真机验证。
 - 当前详情解析模型和 `fetchDetail` 已有基础测试；仍未完成目录条目点击到详情 UI 的连接。下一步应先核验本提交 CI，再实现详情页面并补充 Widget 测试。
+
+
+## 最近验证（2026-12-24）
+
+- 核查 `flutter-independent` 最新提交：`53cae700ea9d2feb371f2adeb9a40e5fedcb79cf`（详情 API 请求参数测试）。分支头仍为 `0a68467c`，其父提交为该测试提交。
+- GitHub Actions Run #75（run ID：`51226656357`）已于 2026-12-23 完成，结论 `success`。唯一 job 的 Flutter 3.50.0 环境准备、Android 构建环境检查、平台 wrapper 生成、依赖解析、静态分析、单元测试、未签名 Android Debug APK 构建及 artifact 上传步骤均成功。
+- Run #75 artifact：`youhuyan-flutter-independent-debug-apk`，93,420,868 bytes，artifact ID `17618089928`，到期时间 2027-01-06 02:23 UTC；SHA-256 `8fd442655f1d68b10bc01cc2ebfe5599e4d5ac682647b19b148e4cb508a3650b`。这是未签名开发包，不是正式发行包，未进行真机安装或播放验收。
+- 复核 `lib/screens/catalog_screen.dart`：站点预览已显示分类下拉、搜索提交、分页、错误重试与空结果；影视条目目前仍只是 ListTile，没有 onTap 详情导航。底部提示也明确说明尚未请求详情或打开播放地址。因此详情 UI/目录点击链路仍未完成，不能把详情 API 测试等同于详情页面完成。
+- 当前 CI 固定使用 Flutter 3.50.0。公开发布信息显示 Flutter 3.50.4 于 2026-12-21 发布，包含 Dart 3.14.4；本次不直接升级 CI，先保留已验证基线，后续单独开兼容性变更验证 3.50.4。
+- 本次只更新工程文档；未修改 `resource-hub`、生产 JSON 或 `main` 分支。无本地 Flutter SDK/设备环境，未执行本地测试、编译或真机验证。
+- 下一步：为目录预览增加独立 Widget 测试，然后实现影片条目点击→详情页面；播放 URL 在单独安全验证完成前继续保持惰性数据。
