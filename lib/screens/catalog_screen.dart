@@ -7,6 +7,7 @@ import '../repositories/tvbox_config_repository.dart';
 import '../services/tvbox_catalog_service.dart';
 import '../services/tvbox_site_api_client.dart';
 import '../models/tvbox_media.dart';
+import 'tvbox_media_detail_dialog.dart';
 
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key, this.siteApiClient});
@@ -484,6 +485,15 @@ class _SitePreviewDialogState extends State<_SitePreviewDialog> {
                             if (item.category != null) item.category!,
                             if (item.remarks != null) item.remarks!,
                           ].join(' · ')),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => TvBoxMediaDetailDialog(
+                              apiUrl: widget.site.api!,
+                              item: item,
+                              apiClient: widget.apiClient,
+                            ),
+                          ),
                         );
                       },
                     )),
