@@ -201,3 +201,11 @@
 - 测试覆盖详情元数据显示、HTTPS 与 token 参数、播放 URL 不显示/不请求、服务端错误后的重试。
 - 测试提交 `de215231203c84079d241179f75bd3e65800641a`；该提交 CI 待运行/核查。
 - 本次未执行本地 Flutter 工具链或真机测试；未修改 `resource-hub`、生产 JSON 或 `main`。
+
+
+## 最近验证与修复（2026-12-27）
+
+- 核查独立分支头为 `18e559249c79814f19cb3e1cf4ce004e7fba3f95`，Run #78（run ID：`51886719694`）已完成但结论 failure。环境准备和依赖解析通过；静态分析因测试文件导入弃用的 `package:flutter/material.dart` 失败，单测和 APK 构建被跳过。
+- 已将 `test/screens/tvbox_media_detail_dialog_test.dart` 的导入替换为项目已有依赖 `package:material_ui/material_ui.dart`。修复提交：`4bd33f2e6ef15af8325b7bc804c978bd81841737`。本次仅改测试文件和开发文档，不改详情 UI、网络行为或播放策略。
+- 修复提交的 CI 结果待核查；无本地 Flutter SDK/真机，不宣称本地编译或设备验收。
+- 下一步：验证修复提交的静态分析、完整测试和 Android Debug APK；再补目录预览 Widget 测试。
