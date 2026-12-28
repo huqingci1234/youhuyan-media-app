@@ -35,9 +35,9 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
       - name: Analyze compatibility modules
-        run: flutter analyze lib/models/source_format.dart lib/services/source_format_detector.dart
+        run: flutter analyze lib/models/source_format.dart lib/services/source_format_detector.dart lib/services/tvbox_api_service.dart
       - name: Test source format detection
-        run: flutter test test/services/source_format_detector_test.dart
+        run: flutter test test/services/source_format_detector_test.dart test/services/tvbox_api_service_test.dart
       - name: Build Android debug APK
         run: flutter build apk --debug
       - name: Upload preview APK
