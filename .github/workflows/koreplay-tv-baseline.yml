@@ -64,6 +64,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # jsonpath 0.82.2 is source-only on PyPI and Chaquopy cannot build it
+      # inside the Android cross-compile environment. Build its pure-Python
+      # wheel with the host interpreter, then let Chaquopy install that wheel.
+      - name: Prepare pure-Python jsonpath wheel for Chaquopy
+        run: |
+          mkdir -p upstream/Koreplay/build/pywheels
+          python -m pip wheel --no-deps --wheel-dir upstream/Koreplay/build/pywheels jsonpath==0.82.2
+
       - name: Build Koreplay universal debug APK
         working-directory: upstream/Koreplay
         run: |
@@ -87,9 +95,9 @@ jobs:
           TAG="koreplay-preview-${GITHUB_RUN_NUMBER}"
           APK="$(find upstream/Koreplay/app-mobile/build/outputs/apk/universal/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
-          gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "尤湖沿播放器 · Koreplay 测试构建 ${GITHUB_RUN_NUMBER}" --notes "此版本为 Koreplay 上游基线测试 APK，尚未完成尤湖沿品牌定制及 Android TV 专项适配。上游版本：a0ede2ea7ae5e1643cb1164bb2f009a72f474f25。遵循 AGPL-3.0 许可。" --prerelease
+          gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "乐映 LEMO · Koreplay 基线测试构建 ${GITHUB_RUN_NUMBER}" --notes "此版本为 Koreplay 上游基线测试 APK，尚未完成乐映 LEMO 品牌定制及 Android TV 专项适配。上游版本：a0ede2ea7ae5e1643cb1164bb2f009a72f474f25。遵循 AGPL-3.0 许可。" --prerelease
           gh release view "$TAG" --json url,assets
       - name: Record source revision
         run: |
           echo "Koreplay source revision: a0ede2ea7ae5e1643cb1164bb2f009a72f474f25" >> "$GITHUB_STEP_SUMMARY"
-          echo "This run validates the upstream baseline only; it is not yet a Youhuyan-branded release." >> "$GITHUB_STEP_SUMMARY"
+          echo "This run validates the upstream baseline only; it is not yet a LEMO-branded release." >> "$GITHUB_STEP_SUMMARY"
