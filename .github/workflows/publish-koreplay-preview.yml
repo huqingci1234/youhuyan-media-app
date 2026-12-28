@@ -1,0 +1,64 @@
+name: Publish Koreplay preview to Releases
+
+on:
+  push:
+    branches:
+      - koreplay-tv-development
+    paths:
+      - ".github/workflows/publish-koreplay-preview.yml"
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Wait for the current baseline APK build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: koreplay-tv-development
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 150); do
+            RUN_JSON="$(gh run list --workflow koreplay-tv-baseline.yml --branch "$BRANCH" --limit 10 --json databaseId,status,conclusion,headSha --jq '[.[] | select(.headSha == "af13a5f41aa68a42fc54ae529d81e46ed7217140")] | .[0]')"
+            STATUS="$(echo "$RUN_JSON" | jq -r '.status // empty')"
+            RUN_ID="$(echo "$RUN_JSON" | jq -r '.databaseId // empty')"
+            CONCLUSION="$(echo "$RUN_JSON" | jq -r '.conclusion // empty')"
+            if [ "$STATUS" = "completed" ]; then
+              if [ "$CONCLUSION" != "success" ]; then
+                echo "Baseline build completed with conclusion: $CONCLUSION"
+                exit 1
+              fi
+              echo "BASELINE_RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            echo "Waiting for baseline build ($i/150), status=$STATUS"
+            sleep 6
+          done
+          echo "Timed out waiting for baseline APK build."
+          exit 1
+
+      - name: Download baseline APK artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh run download "$BASELINE_RUN_ID" --name koreplay-upstream-universal-debug --dir dist
+          ls -lah dist
+          test -n "$(find dist -maxdepth 1 -type f -name '*.apk' -print -quit)"
+
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="koreplay-preview-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" dist/*.apk             --target "$GITHUB_SHA"             --title "尤湖沿播放器 · Koreplay 测试构建 ${GITHUB_RUN_NUMBER}"             --notes "此版本为 Koreplay 上游基线测试 APK，尚未完成尤湖沿品牌定制及 Android TV 专项适配。上游版本：a0ede2ea7ae5e1643cb1164bb2f009a72f474f25。遵循 AGPL-3.0 许可。"             --prerelease
+          gh release view "$TAG" --json url,assets
