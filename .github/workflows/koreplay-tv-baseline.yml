@@ -67,7 +67,7 @@ jobs:
         working-directory: upstream/Koreplay
         run: |
           chmod +x ./gradlew
-          ./gradlew :app-mobile:assembleUniversalDebug --no-daemon --stacktrace --max-workers=2
+          ./gradlew -PpythonExe="$(command -v python3.10)" :app-mobile:assembleUniversalDebug --no-daemon --stacktrace --max-workers=2
 
       - name: Upload baseline APK
         uses: actions/upload-artifact@v4
