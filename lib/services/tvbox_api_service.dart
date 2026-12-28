@@ -87,7 +87,10 @@ class TvBoxApiService {
       for (final entry in playUrl[i].split('#')) {
         final pair = entry.split(r'$');
         if (pair.length >= 2 && pair[1].trim().isNotEmpty) {
-          episodes.add(TvBoxPlaybackEpisode(name: pair[0].trim(), url: pair.sublist(1).join(r'$').trim()));
+          episodes.add(TvBoxPlaybackEpisode(
+            name: pair[0].trim(),
+            url: pair.sublist(1).join(r'$').trim(),
+          ));
         }
       }
       if (episodes.isNotEmpty) {
@@ -108,62 +111,16 @@ class TvBoxApiService {
   }
 
   TvBoxMediaItem _item(Map<String, dynamic> raw) => TvBoxMediaItem(
-    id: (raw['vod_id'] ?? raw['id'] ?? '').toString(),
-    title: (raw['vod_name'] ?? raw['name'] ?? '未命名').toString(),
-    coverUrl: _string(raw['vod_pic'] ?? raw['pic']),
-    remarks: _string(raw['vod_remarks']),
-    year: _string(raw['vod_year']),
-    category: _string(raw['type_name']),
-    description: _string(raw['vod_content']),
-    score: _string(raw['vod_score']),
-    typeId: _int(raw['type_id']),
-  );
-
-  String? _string(dynamic value) =>
-      value == null || value.toString().trim().isEmpty ? null : value.toString();
-
-  int? _int(dynamic value) => value is int ? value : int.tryParse('$value');
-
-  void close() => _client.close();
-}
-);
-    final playUrl = (raw['vod_play_url'] ?? '').toString().split(r'$$$');
-    for (var i = 0; i < playUrl.length; i++) {
-      final episodes = <TvBoxPlaybackEpisode>[];
-      for (final entry in playUrl[i].split('#')) {
-        final pair = entry.split(r'$');
-        if (pair.length >= 2 && pair[1].trim().isNotEmpty) {
-          episodes.add(TvBoxPlaybackEpisode(name: pair[0].trim(), url: pair.sublist(1).join(r'$').trim()));
-        }
-      }
-      if (episodes.isNotEmpty) {
-        sources.add(TvBoxPlaybackSource(
-          name: i < playFrom.length ? playFrom[i] : '线路 ${i + 1}',
-          episodes: episodes,
-        ));
-      }
-    }
-    return TvBoxMediaDetail(
-      item: item,
-      playbackSources: sources,
-      director: _string(raw['vod_director']),
-      actors: _string(raw['vod_actor']),
-      area: _string(raw['vod_area']),
-      language: _string(raw['vod_lang']),
-    );
-  }
-
-  TvBoxMediaItem _item(Map<String, dynamic> raw) => TvBoxMediaItem(
-    id: (raw['vod_id'] ?? raw['id'] ?? '').toString(),
-    title: (raw['vod_name'] ?? raw['name'] ?? '未命名').toString(),
-    coverUrl: _string(raw['vod_pic'] ?? raw['pic']),
-    remarks: _string(raw['vod_remarks']),
-    year: _string(raw['vod_year']),
-    category: _string(raw['type_name']),
-    description: _string(raw['vod_content']),
-    score: _string(raw['vod_score']),
-    typeId: _int(raw['type_id']),
-  );
+        id: (raw['vod_id'] ?? raw['id'] ?? '').toString(),
+        title: (raw['vod_name'] ?? raw['name'] ?? '未命名').toString(),
+        coverUrl: _string(raw['vod_pic'] ?? raw['pic']),
+        remarks: _string(raw['vod_remarks']),
+        year: _string(raw['vod_year']),
+        category: _string(raw['type_name']),
+        description: _string(raw['vod_content']),
+        score: _string(raw['vod_score']),
+        typeId: _int(raw['type_id']),
+      );
 
   String? _string(dynamic value) =>
       value == null || value.toString().trim().isEmpty ? null : value.toString();
