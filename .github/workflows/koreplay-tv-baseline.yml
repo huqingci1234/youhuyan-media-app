@@ -68,6 +68,9 @@ jobs:
         working-directory: upstream/Koreplay
         run: |
           chmod +x ./gradlew
+          # The upstream repository pins a Windows-only Python path in gradle.properties.
+          # Remove that machine-local override so the Linux CI interpreter passed below is used.
+          sed -i '/^pythonExe=/d' gradle.properties
           ./gradlew -PpythonExe="$(command -v python3.10)" :app-mobile:assembleUniversalDebug --no-daemon --stacktrace --max-workers=2
 
       - name: Upload baseline APK
