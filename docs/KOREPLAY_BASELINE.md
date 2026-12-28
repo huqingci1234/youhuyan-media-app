@@ -33,3 +33,8 @@ The inspected upstream mobile manifest declares the regular Android `LAUNCHER` c
 ## First CI milestone
 
 `.github/workflows/koreplay-tv-baseline.yml` checks out the pinned upstream source and attempts the upstream universal debug build. This is a reproducible baseline check only. Branding, application ID, TV UI, TV launcher metadata, and project-specific modifications must be implemented and tested in subsequent commits.
+
+
+## Linux CI build note
+
+The CI workflow explicitly passes the runner's Python 3.10 executable through `-PpythonExe` so the upstream Windows-only local path does not break Linux builds.
