@@ -80,7 +80,7 @@ class TvBoxApiService {
     final raw = Map<String, dynamic>.from(data.first as Map);
     final item = _item(raw);
     final sources = <TvBoxPlaybackSource>[];
-    final playFrom = (raw['vod_play_from'] ?? '').toString().split(r'$;
+    final playFrom = (raw['vod_play_from'] ?? '').toString().split(r'$$$');
     final playUrl = (raw['vod_play_url'] ?? '').toString().split(r'$$$');
     for (var i = 0; i < playUrl.length; i++) {
       final episodes = <TvBoxPlaybackEpisode>[];
