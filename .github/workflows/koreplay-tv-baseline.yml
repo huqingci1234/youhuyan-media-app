@@ -103,7 +103,7 @@ jobs:
           fi
           APK="${APKS[0]}"
           unzip -t "$APK" >/dev/null
-          BADGING="$ANDROID_HOME/build-tools/36.0.0/aapt dump badging "$APK""
+          BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
           printf '%s\\n' "$BADGING" | grep -q "package: name='com.koreplay.mobile'" || {
             echo "Unexpected APK applicationId; refusing to publish candidate." >&2
             exit 1
