@@ -80,6 +80,32 @@ jobs:
           print(f"Prepared {wheels[0]}")
           PY
 
+      - name: Prepare unsigned debug guard headers
+        working-directory: upstream/Koreplay
+        run: |
+          set -euo pipefail
+          GENERATED="app-mobile/build/generated/mobileguard"
+          mkdir -p "$GENERATED"
+          # The upstream protection Gradle script emits guard_wb.h only when its
+          # private release keystore is present. CI builds an unsigned debug APK,
+          # so provide a fail-closed placeholder solely to satisfy native compilation.
+          # A signed release must generate real material from its official keystore.
+          if [ ! -s "$GENERATED/guard_wb.h" ]; then
+            cat > "$GENERATED/guard_wb.h" <<'EOF'
+          #ifndef KOREPLAY_GUARD_WB_H
+          #define KOREPLAY_GUARD_WB_H
+          namespace kp_guard { namespace wb {
+          struct Table { unsigned char mask; unsigned char data[256]; };
+          static const unsigned char sealed[32] = {};
+          static const unsigned char tablesBlob[11 * 16 * 257] = {};
+          static const unsigned char uiEntry[64] = {};
+          }}
+          #endif
+          EOF
+          fi
+          test -s "$GENERATED/guard_wb.h"
+          echo "Prepared unsigned-debug-only guard header; no signing material was fabricated."
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
