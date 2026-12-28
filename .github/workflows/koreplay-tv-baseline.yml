@@ -61,18 +61,34 @@ jobs:
         with:
           python-version: "3.10"
 
+      - name: Prepare Chaquopy pure-Python wheels
+        working-directory: upstream/Koreplay
+        run: |
+          set -euo pipefail
+          mkdir -p build/pywheels
+          # jsonpath is pure Python. Build its universal wheel on the host because
+          # Chaquopy cannot compile this source distribution in its Android cross-build.
+          python3.10 -m pip wheel --no-deps --wheel-dir build/pywheels "jsonpath==0.82.2"
+          ls -lh build/pywheels
+          python3.10 - <<'PY'
+          from pathlib import Path
+          wheels = list(Path("build/pywheels").glob("jsonpath-*.whl"))
+          if len(wheels) != 1 or "py3-none-any" not in wheels[0].name:
+              raise SystemExit(f"Expected one universal pure-Python jsonpath wheel, got: {wheels}")
+          print(f"Prepared {wheels[0]}")
+          PY
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build Koreplay universal debug APK
         working-directory: upstream/Koreplay
         run: |
+          set -euo pipefail
           chmod +x ./gradlew
-          # The upstream repository pins Windows-only Python paths in multiple module-level
-          # gradle.properties files (including pyramid/gradle.properties). Remove every
-          # machine-local override so the Linux CI interpreter passed below is used.
+          # Remove upstream machine-local Windows Python overrides in every module.
           find . -name gradle.properties -type f -exec sed -i '/^pythonExe=/d' {} +
-          ./gradlew -PpythonExe="$(command -v python3.10)" :app-mobile:assembleUniversalDebug --no-daemon --stacktrace --max-workers=2
+          ./gradlew -PpythonExe="$(command -v python3.10)" -PpyWheelDir="$PWD/build/pywheels" :app-mobile:assembleUniversalDebug --no-daemon --stacktrace --max-workers=2
 
       - name: Upload baseline APK
         uses: actions/upload-artifact@v4
