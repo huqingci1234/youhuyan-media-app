@@ -25,3 +25,8 @@ GitHub Actions runs on pushes to main and can be triggered manually. The first b
 
 ## License
 Application-specific code in this repository will be licensed separately once third-party dependencies and any reused components have been reviewed. Do not assume the entire app inherits the license of a referenced project.
+
+
+## 归一兼容开发
+
+当前开发分支：`guiyi-compatible-dev`。格式识别范围、兼容路线与安全边界见 [归一兼容开发计划](docs/GUIYI_COMPATIBILITY_PLAN.md)。首轮仅识别 TVBox JSON、MacCMS API、Xtream Codes API、M3U/M3U8；Python Spider 和 MD5 描述只识别、不执行。
