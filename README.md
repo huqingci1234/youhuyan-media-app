@@ -29,4 +29,4 @@ Application-specific code in this repository will be licensed separately once th
 
 ## 归一兼容开发
 
-当前开发分支：`guiyi-compatible-dev`。格式识别范围、兼容路线与安全边界见 [归一兼容开发计划](docs/GUIYI_COMPATIBILITY_PLAN.md)。首轮仅识别 TVBox JSON、MacCMS API、Xtream Codes API、M3U/M3U8；Python Spider 和 MD5 描述只识别、不执行。
+当前开发分支：`guiyi-compatible-dev`。格式识别范围、兼容路线与安全边界见 [归一兼容开发计划](docs/GUIYI_COMPATIBILITY_PLAN.md)。首轮仅识别 TVBox JSON、MacCMS API、Xtream Codes API、M3U/M3U8；Python Spider 和 MD5 描述只识别、不执行；M3U 文件头识别不区分大小写。
