@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - koreplay-tv-development
     paths:
       - ".github/workflows/koreplay-tv-baseline.yml"
