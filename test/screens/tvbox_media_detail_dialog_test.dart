@@ -9,6 +9,14 @@ import 'package:youhuyan_media/models/tvbox_media.dart';
 import 'package:youhuyan_media/screens/tvbox_media_detail_dialog.dart';
 import 'package:youhuyan_media/services/tvbox_site_api_client.dart';
 
+Future<void> _pumpDialog(WidgetTester tester) async {
+  // The dialog contains an indeterminate progress indicator while its Future
+  // is pending. pumpAndSettle() cannot finish while that animation is active.
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pump();
+}
+
 void main() {
   const item = TvBoxMediaItem(
     id: 'movie-42',
@@ -71,7 +79,7 @@ void main() {
     );
 
     await tester.tap(find.text('打开详情'));
-    await tester.pumpAndSettle();
+    await _pumpDialog(tester);
 
     expect(find.text('详情页面测试影片'), findsOneWidget);
     expect(find.text('年份：2026'), findsOneWidget);
@@ -126,12 +134,12 @@ void main() {
     );
 
     await tester.tap(find.text('打开详情'));
-    await tester.pumpAndSettle();
+    await _pumpDialog(tester);
     expect(find.text('影片详情读取失败'), findsOneWidget);
     expect(find.text('重试'), findsOneWidget);
 
     await tester.tap(find.text('重试'));
-    await tester.pumpAndSettle();
+    await _pumpDialog(tester);
 
     expect(find.text('重试成功影片'), findsOneWidget);
     expect(requestCount, 2);
