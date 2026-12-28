@@ -92,6 +92,24 @@ jobs:
           find . -name gradle.properties -type f -exec sed -i '/^pythonExe=/d' {} +
           ./gradlew -PpythonExe="$(command -v python3.10)" -PpyWheelDir="$PWD/build/pywheels" :app-mobile:assembleUniversalDebug --no-daemon --stacktrace --max-workers=2
 
+      - name: Verify candidate APK before any release
+        working-directory: upstream/Koreplay
+        run: |
+          set -euo pipefail
+          mapfile -t APKS < <(find app-mobile/build/outputs/apk/universal/debug -maxdepth 1 -type f -name '*.apk' -print)
+          if [ "${#APKS[@]}" -ne 1 ]; then
+            echo "Expected exactly one universal debug APK, found ${#APKS[@]}" >&2
+            exit 1
+          fi
+          APK="${APKS[0]}"
+          unzip -t "$APK" >/dev/null
+          BADGING="$(aapt dump badging "$APK")"
+          printf '%s\\n' "$BADGING" | grep -q "package: name='com.koreplay.mobile'" || {
+            echo "Unexpected APK applicationId; refusing to publish candidate." >&2
+            exit 1
+          }
+          echo "APK archive and package identity checks passed: $APK"
+
       - name: Upload baseline APK
         uses: actions/upload-artifact@v4
         with:
@@ -111,6 +129,8 @@ jobs:
           TAG="koreplay-upstream-${SHORT_SHA}"
           APK="$(find upstream/Koreplay/app-mobile/build/outputs/apk/universal/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
+          # This workflow may publish candidates only. Stable releases require a separate
+          # reviewed workflow after Youhuyan branding, TV and regression tests pass.
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG already exists; keeping the existing upstream build."
             exit 0
