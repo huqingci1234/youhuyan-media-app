@@ -2,6 +2,8 @@ name: Koreplay upstream baseline build
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "23 3 * * *"
   push:
     branches:
       - main
@@ -30,7 +32,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ingriddaleusag-dotcom/Koreplay
-          ref: a0ede2ea7ae5e1643cb1164bb2f009a72f474f25
+          ref: ${{ github.event_name == 'schedule' && 'main' || 'a0ede2ea7ae5e1643cb1164bb2f009a72f474f25' }}
           path: upstream/Koreplay
           persist-credentials: false
 
@@ -104,12 +106,14 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          TAG="koreplay-preview-${GITHUB_RUN_NUMBER}"
+          UPSTREAM_SHA="$(git -C upstream/Koreplay rev-parse HEAD)"
+          SHORT_SHA="${UPSTREAM_SHA:0:12}"
+          TAG="koreplay-upstream-${SHORT_SHA}"
           APK="$(find upstream/Koreplay/app-mobile/build/outputs/apk/universal/debug -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$APK"
-          gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "尤湖沿播放器 · Koreplay 测试构建 ${GITHUB_RUN_NUMBER}" --notes "此版本为 Koreplay 上游基线测试 APK，尚未完成尤湖沿品牌定制及 Android TV 专项适配。上游版本：a0ede2ea7ae5e1643cb1164bb2f009a72f474f25。遵循 AGPL-3.0 许可。" --prerelease
+          gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "尤湖沿播放器 · Koreplay 上游同步 ${SHORT_SHA}" --notes "由尤湖沿播放器仓库自动构建并发布。Koreplay 上游提交：${UPSTREAM_SHA}。此包仍为上游基线验证包，尚未完成尤湖沿品牌定制及 Android TV 专项适配。遵循 AGPL-3.0 许可。" --prerelease
           gh release view "$TAG" --json url,assets
       - name: Record source revision
         run: |
-          echo "Koreplay source revision: a0ede2ea7ae5e1643cb1164bb2f009a72f474f25" >> "$GITHUB_STEP_SUMMARY"
+          echo "Koreplay source revision: $(git -C upstream/Koreplay rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           echo "This run validates the upstream baseline only; it is not yet a Youhuyan-branded release." >> "$GITHUB_STEP_SUMMARY"
