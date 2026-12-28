@@ -53,7 +53,7 @@ class SourceFormatDetector {
   bool _looksLikeM3u(String url, String body) =>
       url.endsWith('.m3u') ||
       url.endsWith('.m3u8') ||
-      body.startsWith('#extm3u');
+      body.toLowerCase().startsWith('#extm3u');
 
   bool _looksLikeXtreamUrl(String url) =>
       url.contains('/player_api.php') ||
