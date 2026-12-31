@@ -128,4 +128,36 @@ tv_manifest.write_text("""<?xml version="1.0" encoding="utf-8"?>
     </application>
 </manifest>
 """, encoding="utf-8")
+# The upstream BaseActivity reapplies a portrait policy on narrow devices,
+# overriding the TV flavor's manifest screenOrientation. Keep the phone policy
+# unchanged, but force every TV-flavor Activity to remain landscape.
+base_activity = Path("app/src/main/java/com/github/avbox/osc/ui/base/BaseActivity.kt")
+if not base_activity.is_file():
+    raise SystemExit("AVBox BaseActivity.kt not found; refusing to ship a TV build without the orientation fix")
+base_source = base_activity.read_text(encoding="utf-8")
+tv_orientation_guard = 'if (packageName == "com.youhuyan.media.tv")'
+if tv_orientation_guard not in base_source:
+    pattern = re.compile(r'(?ms)^    open fun orientationPolicyValue\(\): Int \{\n.*?^    \}')
+    replacement = '''    open fun orientationPolicyValue(): Int {
+        // The TV product flavor must stay landscape even when installed on a phone.
+        if (packageName == "com.youhuyan.media.tv") {
+            return ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        }
+        try {
+            val configuration = super.getResources().configuration
+            return if (WindowSize.shouldLockPortrait(configuration.smallestScreenWidthDp))
+                ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        } catch (th: Throwable) {
+            AppLog.e("BaseActivity", th)
+            return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }'''
+    base_source, count = pattern.subn(lambda _: replacement, base_source, count=1)
+    if count != 1:
+        raise SystemExit("Could not safely patch BaseActivity orientation policy; refusing ambiguous modification")
+    base_activity.write_text(base_source, encoding="utf-8")
+elif "ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE" not in base_source:
+    raise SystemExit("TV orientation guard exists without landscape policy; refusing ambiguous source")
+
 print("Applied mobile/tv product flavors and TV Leanback launcher alias.")
